@@ -512,36 +512,86 @@ function renderPortraitSvg(spec: PortraitSpec): string {
  * - Todos os demais personagens secundários usam o motor Graphic Novel HQ cel-shaded em alta definição.
  */
 export function getUniqueAvatar(key: string, fallbackGender: "m" | "f" = "m"): string {
-  // 23 retratos PNG exclusivos em alta resolução (zero repetição!)
+  // 66 retratos PNG exclusivos em alta resolução no padrão HQ (zero repetição!)
   const exclusivePngs: Record<string, string> = {
+    // Chefe & Equipe Principal
     chefe: "assets/avatars/avatar_bicheiro.png",
     "Chefe da Banca": "assets/avatars/avatar_bicheiro.png",
     "Seu Antônio (Sócio)": "assets/avatars/avatar_apontador_mesa.png",
     "Seu Zé da Banca": "assets/avatars/avatar_apontador_ponto.png",
     "Juca Malote": "assets/avatars/avatar_motoboy.png",
+
     // Todas as 4 Autoridades (100% PNG HQ!)
     aut_sinos: "assets/avatars/avatar_aut_sinos.png",
     aut_canoas: "assets/avatars/avatar_aut_canoas.png",
     aut_gravatai: "assets/avatars/avatar_aut_gravatai.png",
     aut_poa: "assets/avatars/avatar_aut_poa.png",
+
     // Todos os 4 Chefes da Cúpula & Rivais (100% PNG HQ!)
     "Comendador Silveira": "assets/avatars/avatar_comendador.png",
     "Alemão da BR": "assets/avatars/avatar_alemao.png",
     "Dona Carmem": "assets/avatars/avatar_carmem.png",
     "Turco do Sinos": "assets/avatars/avatar_turco.png",
+
     // Todos os 4 Candidatos às Eleições Municipais (100% PNG HQ!)
     pol_sinos: "assets/avatars/avatar_pol_sinos.png",
     pol_canoas: "assets/avatars/avatar_pol_canoas.png",
     pol_gravatai: "assets/avatars/avatar_pol_gravatai.png",
     pol_poa: "assets/avatars/avatar_pol_poa.png",
-    // Lideranças Comunitárias, Escolas de Samba, ONGs & Associações em PNG HQ
+
+    // Todos os 20 Apontadores & Motoboys Candidatos (100% PNG HQ!)
+    "Tião do Bar": "assets/avatars/avatar_st_tiao.png",
+    "Dona Marlene": "assets/avatars/avatar_st_marlene.png",
+    "Caco da Estação": "assets/avatars/avatar_st_caco.png",
+    "Gerson Ligeiro": "assets/avatars/avatar_st_gerson.png",
+    "Beto da BR": "assets/avatars/avatar_st_beto.png",
+    "Nando Motoca": "assets/avatars/avatar_st_nando.png",
+    "Chicão do Sinos": "assets/avatars/avatar_st_chicao.png",
+    "Duda da Zona Norte": "assets/avatars/avatar_st_duda.png",
+    "Valdir Velha Guarda": "assets/avatars/avatar_st_valdir.png",
+    "Rafaela do Centro": "assets/avatars/avatar_st_rafaela.png",
+    "Kiko do Trensurb": "assets/avatars/avatar_st_kiko.png",
+    "Sandro Lábia": "assets/avatars/avatar_st_sandro.png",
+    "Ademir da Esquina": "assets/avatars/avatar_st_ademir.png",
+    "Claudinho do Calçadão": "assets/avatars/avatar_st_claudinho.png",
+    "Tia Salete": "assets/avatars/avatar_st_salete.png",
+    "Léo da Parada 48": "assets/avatars/avatar_st_leo.png",
+    "Márcio da Ferragem": "assets/avatars/avatar_st_marcio.png",
+    "Zuleica do Ponto": "assets/avatars/avatar_st_zuleica.png",
+    "Dinho da 116": "assets/avatars/avatar_st_dinho.png",
+    "Renato da Oficina": "assets/avatars/avatar_st_renato.png",
+
+    // Todas as 30 Lideranças Comunitárias, Professoras, Samba, Associações & ONGs (100% PNG HQ!)
     com_mnlm_1: "assets/avatars/avatar_mnlm.png",
+    com_mnlm_2: "assets/avatars/avatar_com_mnlm_2.png",
+    com_mnlm_3: "assets/avatars/avatar_com_mnlm_3.png",
+    com_mnlm_4: "assets/avatars/avatar_com_mnlm_4.png",
     com_sus_1: "assets/avatars/avatar_sus_acs.png",
+    com_sus_2: "assets/avatars/avatar_com_sus_2.png",
+    com_sus_3: "assets/avatars/avatar_com_sus_3.png",
+    com_sus_4: "assets/avatars/avatar_com_sus_4.png",
     com_cpers_1: "assets/avatars/avatar_cpers.png",
+    com_cpers_2: "assets/avatars/avatar_com_cpers_2.png",
+    com_cpers_3: "assets/avatars/avatar_com_cpers_3.png",
+    com_cpers_4: "assets/avatars/avatar_com_cpers_4.png",
+    com_cpers_5: "assets/avatars/avatar_com_cpers_5.png",
+    com_cpers_6: "assets/avatars/avatar_com_cpers_6.png",
+    com_cpers_7: "assets/avatars/avatar_com_cpers_7.png",
+    com_cpers_8: "assets/avatars/avatar_com_cpers_8.png",
     com_samba_1: "assets/avatars/avatar_samba_tingao.png",
     com_samba_2: "assets/avatars/avatar_samba_imperadores.png",
+    com_samba_3: "assets/avatars/avatar_samba_bambas.png",
+    com_samba_4: "assets/avatars/avatar_samba_gravatai.png",
+    com_samba_5: "assets/avatars/avatar_samba_imperiosol.png",
+    com_assoc_1: "assets/avatars/avatar_assoc_amovila.png",
+    com_assoc_2: "assets/avatars/avatar_assoc_guajuviras.png",
+    com_assoc_3: "assets/avatars/avatar_assoc_cohab.png",
+    com_assoc_4: "assets/avatars/avatar_assoc_umbu.png",
     com_ong_1: "assets/avatars/avatar_ong_banco.png",
-    com_assoc_1: "assets/avatars/avatar_assoc_amovila.png"
+    com_ong_2: "assets/avatars/avatar_ong_misturai.png",
+    com_ong_3: "assets/avatars/avatar_ong_calabria.png",
+    com_ong_4: "assets/avatars/avatar_ong_wimbelemdon.png",
+    com_ong_5: "assets/avatars/avatar_ong_projetovida.png"
   };
 
   if (exclusivePngs[key]) return exclusivePngs[key];
