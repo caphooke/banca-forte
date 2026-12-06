@@ -1,0 +1,16 @@
+# Dependências & build
+node_modules/
+dist/
+.vercel/
+
+# Logs & ambiente
+*.log
+npm-debug.log*
+.env
+.env.*
+
+# Arquivos locais auxiliares / legado (Vite usa public/assets/)
+/assets/
+projeto_para_analise.txt
+.DS_Store
+Thumbs.db

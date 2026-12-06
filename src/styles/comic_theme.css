@@ -1,0 +1,568 @@
+/* ==========================================================================
+   VALEU O ESCRITO — ESTILO QUADRINHOS / GRAPHIC NOVEL (HQ RMPA)
+   Inspirado no traço cel-shaded + nanquim forte do avatar da Del. Patrícia Mendes
+   Contornos de nanquim, sombras sólidas deslocadas, retícula halftone e cores HQ
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* Paleta HQ Impressa (Papel quente, nanquim preto, azul blazer Patrícia, ouro HQ, vermelho carimbo) */
+  --hq-ink: #14171f;
+  --hq-ink-soft: #272d3d;
+  --hq-paper: #f3ede0;
+  --hq-panel: #fffdf7;
+  --hq-panel-tint: #f8f2e4;
+  --hq-panel-deep: #ece3cf;
+  --hq-yellow: #f7c325;
+  --hq-yellow-soft: #fff0b3;
+  --hq-cobalt: #234681;
+  --hq-cobalt-soft: #d7e5ff;
+  --hq-red: #d92d20;
+  --hq-red-soft: #ffe0dc;
+  --hq-green: #147a38;
+  --hq-green-soft: #cef3d8;
+  --hq-purple: #6b3fa0;
+  --hq-purple-soft: #eadcff;
+  --hq-dot: rgba(20, 23, 31, 0.065);
+  --hq-shadow-sm: 2px 2px 0 var(--hq-ink);
+  --hq-shadow-md: 4px 4px 0 var(--hq-ink);
+  --hq-shadow-lg: 6px 6px 0 var(--hq-ink);
+
+  /* Override dos tokens M3 para harmonia total com a HQ */
+  --md-primary: var(--hq-cobalt);
+  --md-on-primary: #ffffff;
+  --md-primary-container: var(--hq-cobalt-soft);
+  --md-on-primary-container: #0c1f44;
+  --md-tertiary: #a66200;
+  --md-tertiary-container: var(--hq-yellow-soft);
+  --md-on-tertiary-container: #2e1800;
+  --md-success: var(--hq-green);
+  --md-success-container: var(--hq-green-soft);
+  --md-on-success-container: #062812;
+  --md-error: var(--hq-red);
+  --md-error-container: var(--hq-red-soft);
+  --md-on-error-container: #4a0a06;
+  --md-purple: var(--hq-purple);
+  --md-purple-container: var(--hq-purple-soft);
+  --md-on-purple-container: #260d47;
+
+  --md-surface: var(--hq-paper);
+  --md-surface-dim: #e7decb;
+  --md-surface-container-lowest: var(--hq-panel);
+  --md-surface-container-low: var(--hq-panel-tint);
+  --md-surface-container: #f1e9d8;
+  --md-surface-container-high: var(--hq-panel-deep);
+  --md-surface-container-highest: #e2d6bc;
+
+  --md-on-surface: var(--hq-ink);
+  --md-on-surface-variant: #3f4654;
+  --md-outline: var(--hq-ink);
+  --md-outline-variant: #252b38;
+  --md-elev-1: var(--hq-shadow-sm);
+  --md-elev-2: var(--hq-shadow-md);
+  --md-elev-3: var(--hq-shadow-lg);
+}
+
+[data-theme="dark"] {
+  /* Paleta HQ Noir (Noite de Porto Alegre, nanquim profundo, neon amarelo e azul aço) */
+  --hq-ink: #04060b;
+  --hq-ink-soft: #94a3b8;
+  --hq-paper: #121724;
+  --hq-panel: #1b2234;
+  --hq-panel-tint: #222b40;
+  --hq-panel-deep: #2a354f;
+  --hq-yellow: #f7c325;
+  --hq-yellow-soft: #4e3704;
+  --hq-cobalt: #6aa2ff;
+  --hq-cobalt-soft: #173366;
+  --hq-red: #ff6b63;
+  --hq-red-soft: #5c1412;
+  --hq-green: #5ee389;
+  --hq-green-soft: #0e4a23;
+  --hq-purple: #cba8ff;
+  --hq-purple-soft: #3c2266;
+  --hq-dot: rgba(255, 255, 255, 0.045);
+  --hq-shadow-sm: 2px 2px 0 #020307;
+  --hq-shadow-md: 4px 4px 0 #020307;
+  --hq-shadow-lg: 6px 6px 0 #020307;
+
+  --md-surface: var(--hq-paper);
+  --md-surface-container-lowest: var(--hq-panel);
+  --md-surface-container-low: var(--hq-panel-tint);
+  --md-surface-container: #20283d;
+  --md-surface-container-high: var(--hq-panel-deep);
+  --md-surface-container-highest: #34415f;
+  --md-on-surface: #f4f6fb;
+  --md-on-surface-variant: #b7c2d6;
+  --md-outline: #05070c;
+  --md-outline-variant: #4c5a78;
+  --md-elev-1: var(--hq-shadow-sm);
+  --md-elev-2: var(--hq-shadow-md);
+  --md-elev-3: var(--hq-shadow-lg);
+}
+
+/* ==================== FUNDO DE PÁGINA HQ (RETÍCULA HALFTONE) ==================== */
+body {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: var(--hq-paper);
+  background-image:
+    radial-gradient(var(--hq-dot) 1.35px, transparent 1.35px),
+    radial-gradient(var(--hq-dot) 1.35px, transparent 1.35px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+/* ==================== TIPOGRAFIA DE QUADRINHOS ==================== */
+.m3-brand-text h1 {
+  font-family: 'Bangers', 'Space Grotesk', sans-serif;
+  font-size: 1.72rem;
+  letter-spacing: 1.5px;
+  font-weight: 400;
+  color: var(--hq-cobalt);
+  text-shadow: 2px 2px 0 var(--hq-yellow);
+  line-height: 1;
+}
+[data-theme="dark"] .m3-brand-text h1 {
+  color: var(--hq-yellow);
+  text-shadow: 2px 2px 0 #05070c;
+}
+
+.m3-title-lg {
+  font-family: 'Bangers', 'Space Grotesk', sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: 1px;
+  font-weight: 400;
+}
+.m3-title-md {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+/* ==================== BARRA SUPERIOR ESTILO CABEÇALHO DE HQ ==================== */
+.m3-top-bar {
+  background: var(--hq-panel);
+  border-bottom: 3px solid var(--hq-ink);
+  box-shadow: 0 4px 0 rgba(20, 23, 31, 0.14);
+}
+[data-theme="dark"] .m3-top-bar {
+  border-bottom-color: #020307;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* Molduras de Avatar HQ (traço nanquim + sombra dura como o retrato da Del. Patrícia) */
+.m3-boss-avatar,
+.m3-staff-avatar,
+.m3-avatar-lg,
+.m3-avatar-md,
+.m3-avatar-sm {
+  border: 2.5px solid var(--hq-ink) !important;
+  box-shadow: var(--hq-shadow-sm);
+  border-radius: 10px !important;
+  background: var(--hq-yellow-soft);
+}
+.m3-boss-avatar {
+  border-width: 3px !important;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+  transform: rotate(-2deg);
+}
+.m3-boss-avatar:hover {
+  transform: rotate(0deg) scale(1.03);
+}
+
+/* Chips de Métricas da HUD (Quadros de legenda HQ) */
+.m3-metric-chip {
+  background: var(--hq-panel-tint);
+  border: 2px solid var(--hq-ink);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--hq-ink);
+}
+.m3-metric-label {
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.m3-rank-chip {
+  background: var(--hq-yellow);
+  color: #14171f;
+  border: 2px solid var(--hq-ink);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--hq-ink);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.4px;
+}
+
+/* ==================== NAVEGAÇÃO (ABAS ESTILO FICHÁRIO DE QUADRINHOS) ==================== */
+.m3-nav-bar {
+  background: var(--hq-panel-tint);
+  border-bottom: 2.5px solid var(--hq-ink);
+  gap: 10px;
+}
+.m3-nav-pills {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 6px 4px 2px;
+  gap: 6px;
+}
+.nav-pill-btn {
+  border: 2px solid var(--hq-ink);
+  border-radius: 8px;
+  background: var(--hq-panel);
+  color: var(--hq-ink);
+  box-shadow: 2px 2px 0 var(--hq-ink);
+  font-weight: 700;
+  font-size: 0.74rem;
+  padding: 6px 10px;
+  gap: 5px;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.12s ease;
+}
+[data-theme="dark"] .nav-pill-btn {
+  color: var(--md-on-surface);
+  border-color: #05070c;
+}
+.nav-pill-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--hq-ink);
+}
+.nav-pill-btn.active {
+  background: var(--hq-yellow);
+  color: #14171f;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+  transform: translate(-1px, -1px);
+}
+.nav-pill-btn.active .material-symbols-rounded {
+  color: #14171f;
+}
+
+/* ==================== BOTÕES TÁTICOS DE HQ ==================== */
+.m3-fab-extended,
+.m3-btn-filled,
+.m3-btn-tonal,
+.m3-btn-tonal-pill,
+.m3-btn-tonal-sm,
+.m3-btn-outlined-pill,
+.m3-btn-outlined,
+.m3-btn-social-pulse,
+.m3-icon-btn,
+.m3-fab-sm,
+.m3-filter-chip,
+.m3-assist-chip,
+.m3-gift-btn {
+  border: 2px solid var(--hq-ink) !important;
+  border-radius: 8px !important;
+  box-shadow: 2px 2px 0 var(--hq-ink);
+  font-weight: 700;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+
+.m3-fab-extended {
+  background: var(--hq-yellow) !important;
+  color: #14171f !important;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+  letter-spacing: 0.3px;
+}
+.m3-btn-filled {
+  background: var(--hq-cobalt);
+  color: #ffffff;
+}
+[data-theme="dark"] .m3-btn-filled {
+  color: #0a1426;
+}
+.m3-btn-filled.m3-btn-success {
+  background: var(--hq-green) !important;
+  color: #ffffff !important;
+}
+.m3-btn-social-pulse {
+  background: var(--hq-red) !important;
+  color: #ffffff !important;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+}
+
+.m3-fab-extended:hover:not(:disabled),
+.m3-btn-filled:hover:not(:disabled),
+.m3-btn-tonal:hover:not(:disabled),
+.m3-btn-tonal-pill:hover:not(:disabled),
+.m3-btn-tonal-sm:hover:not(:disabled),
+.m3-btn-outlined-pill:hover:not(:disabled),
+.m3-icon-btn:hover:not(:disabled),
+.m3-gift-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--hq-ink);
+}
+.m3-fab-extended:active:not(:disabled),
+.m3-btn-filled:active:not(:disabled),
+.m3-btn-tonal:active:not(:disabled),
+.m3-btn-tonal-pill:active:not(:disabled),
+.m3-icon-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--hq-ink);
+}
+
+.m3-batch-group {
+  border: 2px solid var(--hq-ink);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--hq-ink);
+  background: var(--hq-panel);
+  padding: 2px;
+  gap: 3px;
+}
+.m3-batch-group .m3-btn-outlined-pill {
+  border: 1.5px solid transparent !important;
+  box-shadow: none !important;
+  border-radius: 6px !important;
+}
+.m3-batch-group .m3-btn-outlined-pill:hover {
+  background: var(--hq-yellow-soft);
+  border-color: var(--hq-ink) !important;
+  transform: none;
+}
+
+/* ==================== QUADROS / PAINÉIS DE QUADRINHO ==================== */
+.m3-card,
+.m3-kpi-card,
+.m3-staff-card,
+.m3-map-card,
+.m3-dialog-box,
+.m3-receipt-card,
+.m3-cupula-hero,
+.m3-alert-card,
+.m3-warning-box,
+.m3-special-banner,
+.m3-level-step,
+.m3-ach-card {
+  border: 2.5px solid var(--hq-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--hq-shadow-md) !important;
+}
+
+.m3-card {
+  background: var(--hq-panel);
+}
+.m3-kpi-card,
+.m3-staff-card {
+  background: var(--hq-panel);
+  box-shadow: 3px 3px 0 var(--hq-ink) !important;
+}
+.m3-mini-stat,
+.m3-attr-pill,
+.m3-ap-finance-grid,
+.m3-location-card,
+.m3-surface-note,
+.m3-list-row {
+  border: 1.8px solid var(--hq-ink) !important;
+  border-radius: 8px !important;
+}
+.m3-chip-tonal,
+.m3-chip-solid,
+.m3-trait-chip,
+.m3-status-pill {
+  border: 1.5px solid var(--hq-ink);
+  border-radius: 6px !important;
+  font-weight: 700;
+}
+
+/* ==================== CARTELA DOS 25 BICHOS (ÁLBUM DE FIGURINHAS HQ) ==================== */
+.wood-sign {
+  background: var(--hq-yellow) !important;
+  color: #14171f !important;
+  border: 3px solid var(--hq-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: 5px 5px 0 var(--hq-ink) !important;
+  transform: rotate(-1.2deg);
+}
+.wood-sign .sign-top {
+  color: var(--hq-red) !important;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.wood-sign .sign-main {
+  font-family: 'Bangers', 'Space Grotesk', sans-serif !important;
+  font-size: 1.9rem !important;
+  letter-spacing: 2px !important;
+  color: #14171f !important;
+  text-shadow: 2px 2px 0 #ffffff !important;
+  line-height: 1.02;
+}
+
+.bicho-card {
+  border: 2.5px solid var(--hq-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: 3px 3px 0 var(--hq-ink) !important;
+  background: var(--hq-panel) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.bicho-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--hq-ink) !important;
+}
+.bicho-card.over-limit {
+  border-color: var(--hq-red) !important;
+  box-shadow: 4px 4px 0 var(--hq-red) !important;
+}
+.bicho-num-badge {
+  background: var(--hq-yellow) !important;
+  color: #14171f !important;
+  border: 2px solid var(--hq-ink) !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0 var(--hq-ink);
+  transform: rotate(-4deg);
+  font-weight: 800;
+}
+.bicho-body {
+  border-top-left-radius: 8px !important;
+  border-top-right-radius: 8px !important;
+  background: linear-gradient(180deg, #fffdf7 0%, #f6eedc 100%) !important;
+}
+.bicho-nameplate {
+  background: var(--hq-cobalt) !important;
+  color: #ffffff !important;
+  border-top: 2px solid var(--hq-ink);
+  border-bottom: 2px solid var(--hq-ink);
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: 0.9px;
+}
+[data-theme="dark"] .bicho-nameplate {
+  background: #234681 !important;
+  color: #ffffff !important;
+}
+.bicho-stats {
+  border-bottom-left-radius: 8px !important;
+  border-bottom-right-radius: 8px !important;
+}
+
+/* ==================== SIDEBAR RÁDIO, SONHOS & RUA (BALÕES DE HQ) ==================== */
+.m3-sidebar {
+  background: var(--hq-panel-tint);
+  border-left: 3px solid var(--hq-ink);
+}
+.m3-sidebar-header {
+  background: var(--hq-yellow);
+  color: #14171f;
+  border-bottom: 2.5px solid var(--hq-ink);
+}
+.m3-sidebar-header h3 {
+  font-family: 'Bangers', 'Space Grotesk', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 1px;
+  font-weight: 400;
+  color: #14171f;
+}
+.m3-sidebar-header .m3-badge-count {
+  background: #14171f;
+  color: var(--hq-yellow);
+  border: 1.5px solid #14171f;
+}
+
+.feed-item {
+  position: relative;
+  background: var(--hq-panel) !important;
+  border: 2px solid var(--hq-ink) !important;
+  border-left-width: 6px !important;
+  border-radius: 10px !important;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+  font-size: 0.78rem;
+}
+.feed-item.news { border-left-color: var(--hq-cobalt) !important; }
+.feed-item.dream { border-left-color: var(--hq-purple) !important; }
+.feed-item.police { border-left-color: var(--hq-red) !important; }
+.feed-item.social { border-left-color: var(--hq-green) !important; }
+.feed-item.cupula { border-left-color: var(--hq-yellow) !important; }
+
+/* ==================== MAPA DA RMPA & TABELAS ==================== */
+.m3-map-toolbar {
+  background: var(--hq-panel-tint);
+  border-bottom: 2.5px solid var(--hq-ink);
+}
+.m3-map-legend {
+  border: 2px solid var(--hq-ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+}
+.m3-table-wrap {
+  border: 2px solid var(--hq-ink);
+  border-radius: 8px;
+}
+.m3-table th {
+  background: var(--hq-panel-deep);
+  border-bottom: 2px solid var(--hq-ink);
+  color: var(--md-on-surface);
+  font-weight: 800;
+}
+
+/* ==================== CUTSCENES & PEDIDOS DE AJUDA (QUADRO DE GIBI DE LUXO) ==================== */
+.cs-chapter-pill {
+  border: 2.5px solid #04060b;
+  border-radius: 6px !important;
+  box-shadow: 3px 3px 0 #04060b;
+  transform: skewX(-6deg);
+}
+.cs-scene-title {
+  font-family: 'Bangers', 'Space Grotesk', sans-serif !important;
+  font-size: 2.45rem !important;
+  letter-spacing: 1.8px !important;
+  font-weight: 400 !important;
+  text-shadow: 3px 3px 0 #04060b, -1px -1px 0 #04060b !important;
+}
+.cs-comic-panel {
+  border: 3.5px solid var(--cs-accent, #f7c325) !important;
+  border-radius: 14px !important;
+  box-shadow: 8px 8px 0 #04060b, 0 0 36px var(--cs-glow, rgba(247, 195, 37, 0.25)) !important;
+}
+.cs-portrait-frame {
+  border: 3px solid #04060b !important;
+  border-radius: 10px !important;
+  box-shadow: 5px 5px 0 #04060b;
+}
+.cs-dialogue-text {
+  background: rgba(255, 253, 247, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.cs-next-btn,
+.cs-action-btn,
+.cs-skip-btn {
+  border: 2px solid #04060b !important;
+  border-radius: 8px !important;
+  box-shadow: 3px 3px 0 #04060b;
+}
+.cs-next-btn:hover,
+.cs-action-btn:hover:not(:disabled),
+.cs-skip-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #04060b;
+}
+
+/* ==================== SNACKBAR ESTILO LEGENDA HQ ==================== */
+.m3-snackbar {
+  background: var(--hq-yellow);
+  color: #14171f;
+  border: 2.5px solid #14171f;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #14171f;
+  font-weight: 800;
+}
+
+/* ==================== AJUSTES RESPONSIVOS HQ NO CELULAR ==================== */
+@media (max-width: 768px) {
+  .m3-brand-text h1 {
+    font-size: 1.35rem;
+  }
+  .wood-sign {
+    transform: none;
+  }
+  .wood-sign .sign-main {
+    font-size: 1.45rem !important;
+  }
+  .cs-scene-title {
+    font-size: 1.75rem !important;
+  }
+  .m3-card,
+  .m3-kpi-card,
+  .m3-staff-card {
+    box-shadow: 3px 3px 0 var(--hq-ink) !important;
+  }
+}

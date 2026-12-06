@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banca Forte — Império da RMPA</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <!-- Google Fonts (Graphic Novel / HQ Typography + Material Symbols Rounded) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- MATERIAL 3 TOP APP BAR -->
+  <header class="m3-top-bar">
+    <div class="m3-brand-block">
+      <div class="m3-boss-avatar">
+        <img src="assets/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
+      </div>
+      <div class="m3-brand-text">
+        <div class="m3-brand-row">
+          <h1>Banca Forte</h1>
+          <span class="m3-rank-chip" id="boss-rank-badge">Apontador Independente</span>
+          <button class="m3-chip-tonal tone-bg-purple" id="hud-level-chip" style="border:none; cursor:pointer;" onclick="VE.switchTab('poder')" title="Ver Progressão de Níveis & Poder">Nível 1</button>
+        </div>
+        <div class="m3-subtitle" id="hud-subtitle">Dia 1 • PTM (11:00) • 1 Ponto Ativo</div>
+      </div>
+    </div>
+
+    <div class="m3-hud-metrics">
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Caixa Vivo (Rua)</span>
+        <strong class="m3-metric-val tone-green" id="hud-cash">R$ 4.500,00</strong>
+      </div>
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Saldo Limpo (PJ)</span>
+        <strong class="m3-metric-val" id="hud-clean">R$ 0,00</strong>
+      </div>
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Maior Risco Retido</span>
+        <strong class="m3-metric-val tone-amber" id="hud-max-risk">R$ 0,00</strong>
+      </div>
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Credibilidade</span>
+        <strong class="m3-metric-val" id="hud-cred">55 / 100</strong>
+      </div>
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Calor Policial</span>
+        <strong class="m3-metric-val tone-green" id="hud-heat">10%</strong>
+      </div>
+      <div class="m3-metric-chip">
+        <span class="m3-metric-label">Cúpula</span>
+        <strong class="m3-metric-val tone-purple" id="hud-cupula">Fora</strong>
+      </div>
+    </div>
+
+    <div class="m3-draw-actions">
+      <button class="m3-btn-social-pulse" id="btn-social-hud" onclick="VE.abrirPedidoComunitarioNoMapa(false)">
+        <span class="material-symbols-rounded">volunteer_activism</span>
+        <span id="btn-social-hud-label">Pedido Social!</span>
+      </button>
+
+      <button class="m3-fab-extended" onclick="VE.executarExtracaoUnica()" title="Roda 1 extração e exibe os apostadores ganhadores">
+        <span class="material-symbols-rounded">casino</span>
+        <span>1 Extração</span>
+      </button>
+
+      <button class="m3-btn-tonal-pill" onclick="VE.executarExtracaoDiariaUI()" title="Fecha o dia inteiro (PTM, PT e PTN) com lista de apostadores ganhadores">
+        <span class="material-symbols-rounded">today</span>
+        <span>Diária (3)</span>
+      </button>
+
+      <div class="m3-batch-group">
+        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(21, 'Semanal')" title="Simula 7 dias (21 extrações contabilizadas no caixa)">Semanal</button>
+        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(45, 'Quinzenal')" title="Simula 15 dias (45 extrações contabilizadas no caixa)">Quinzenal</button>
+        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(90, 'Mensal')" title="Simula 30 dias (90 extrações contabilizadas no caixa)">Mensal</button>
+      </div>
+
+      <button class="m3-icon-btn" id="btn-music-toggle" onclick="VE.toggleMusicUI()" title="Ligar / Pausar trilha sonora Funk">
+        <span class="material-symbols-rounded" id="music-icon">music_note</span>
+      </button>
+
+      <button class="m3-icon-btn" id="btn-voice-toggle" onclick="VE.toggleVoiceUI()" title="Ativar / Silenciar narração gaúcha (Porto Alegre)">
+        <span class="material-symbols-rounded" id="voice-icon">record_voice_over</span>
+      </button>
+
+      <button class="m3-icon-btn" id="btn-sfx-toggle" onclick="VE.toggleSfxUI()" title="Ativar / Silenciar efeitos sonoros">
+        <span class="material-symbols-rounded" id="sfx-icon">volume_up</span>
+      </button>
+
+      <button class="m3-icon-btn" id="btn-theme-toggle" onclick="VE.toggleTheme()" title="Alternar tema Claro / Escuro (Material 3)">
+        <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="m3-shell">
+    <main class="m3-workspace">
+      <!-- MATERIAL 3 NAVIGATION BAR -->
+      <nav class="m3-nav-bar" aria-label="Seções do jogo">
+        <div class="m3-nav-pills">
+          <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
+            <span class="material-symbols-rounded">pets</span>
+            <span>Cartela &amp; Descarga</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="mapa" onclick="VE.switchTab('mapa', this)">
+            <span class="material-symbols-rounded">map</span>
+            <span>Mapa da RMPA</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="equipe" onclick="VE.switchTab('equipe', this)">
+            <span class="material-symbols-rounded">groups</span>
+            <span>Equipe &amp; Apontadores</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="estatisticas" onclick="VE.switchTab('estatisticas', this)">
+            <span class="material-symbols-rounded">analytics</span>
+            <span>Estatísticas da Banca</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="poder" onclick="VE.switchTab('poder', this)">
+            <span class="material-symbols-rounded">shield</span>
+            <span>Poder &amp; Polícia</span>
+            <span class="m3-nav-lvl-pill" id="nav-level-badge">N1</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="cupula" onclick="VE.switchTab('cupula', this)">
+            <span class="material-symbols-rounded">workspace_premium</span>
+            <span>Mesa da Cúpula</span>
+          </button>
+          <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
+            <span class="material-symbols-rounded">storefront</span>
+            <span>Fachadas &amp; Comunidade</span>
+          </button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+          <button class="m3-btn-tonal-sm" id="btn-toggle-sidebar-nav" onclick="VE.toggleSidebar()" title="Mostrar / Recolher Rádio, Sonhos & Rua">
+            <span class="material-symbols-rounded" id="sidebar-toggle-icon">dock_to_left</span>
+            <span class="m3-nav-radio-lbl">Rádio</span>
+            <span class="m3-badge-count" id="feed-count-mini">0</span>
+          </button>
+          <button class="m3-text-btn-danger" onclick="VE.confirmarReset()" title="Reiniciar campanha do Dia 1">
+            <span class="material-symbols-rounded">restart_alt</span>
+            <span>Reiniciar</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="m3-view-container">
+        <!-- VIEW 1: CARTELA DOS 25 BICHOS & MESA DE DESCARGA -->
+        <section id="view-mesa" class="view active">
+          <div class="m3-mesa-header">
+            <div class="wood-sign">
+              <div class="sign-top">BANCA FORTE • DESCARGA</div>
+              <div class="sign-main">JOGO DO BICHO</div>
+            </div>
+
+            <div class="m3-card m3-risk-bar">
+              <div class="m3-slider-col">
+                <div class="m3-slider-header">
+                  <span>Teto de Retenção (<code>L_max</code>): <strong id="lmax-display" class="tone-primary">R$ 1.200,00</strong></span>
+                  <span class="m3-body-xs m3-muted">Retorno Descarga: 18%</span>
+                </div>
+                <input type="range" class="m3-slider" id="lmax-slider" min="200" max="30000" step="100" value="1200" oninput="VE.atualizarLMax(this.value)" />
+                <div class="m3-body-xs m3-muted">
+                  Clique em qualquer animal para alternar: <strong>Auto</strong> → <strong>Bancar</strong> → <strong>Descarregar 100%</strong>.
+                </div>
+              </div>
+
+              <div class="m3-risk-kpis">
+                <div class="m3-mini-stat">
+                  <span>Apostas Próprias</span>
+                  <strong id="sum-gross">R$ 0,00</strong>
+                </div>
+                <div class="m3-mini-stat">
+                  <span>Descarga Enviada</span>
+                  <strong id="sum-dumped" class="tone-amber">R$ 0,00</strong>
+                </div>
+                <div class="m3-mini-stat">
+                  <span>Descarga Cúpula</span>
+                  <strong id="sum-cupula-in" class="tone-purple">R$ 0,00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="mesa-special-banners" class="m3-stack-sm" style="margin-bottom:12px;"></div>
+          <div class="animals-grid" id="animals-grid"></div>
+        </section>
+
+        <!-- VIEW 2: MAPA REAL DA RMPA (MUNICÍPIOS + BAIRROS + PIN COMUNITÁRIO) -->
+        <section id="view-mapa" class="view">
+          <div class="m3-rmpa-layout">
+            <div class="m3-map-card">
+              <div class="m3-map-toolbar">
+                <div class="m3-chip-group">
+                  <button class="m3-filter-chip active" data-map-layer onclick="VE.setMapLayer('dominio', this)">
+                    <span class="material-symbols-rounded">flag</span> Domínio
+                  </button>
+                  <button class="m3-filter-chip" data-map-layer onclick="VE.setMapLayer('calor', this)">
+                    <span class="material-symbols-rounded">local_police</span> Calor
+                  </button>
+                  <button class="m3-filter-chip" data-map-layer onclick="VE.setMapLayer('fluxo', this)">
+                    <span class="material-symbols-rounded">payments</span> Fluxo
+                  </button>
+                </div>
+
+                <div class="m3-chip-group">
+                  <button class="m3-filter-chip active" id="chip-toggle-municipios" onclick="VE.toggleMapOverlay('municipios', this)">
+                    <span class="material-symbols-rounded">public</span> Municípios
+                  </button>
+                  <button class="m3-filter-chip active" id="chip-toggle-bairros" onclick="VE.toggleMapOverlay('bairros', this)">
+                    <span class="material-symbols-rounded">grid_view</span> Bairros
+                  </button>
+                </div>
+
+                <div class="m3-chip-group">
+                  <button class="m3-assist-chip" onclick="VE.focusMapAxis('rmpa')">RMPA</button>
+                  <button class="m3-assist-chip" onclick="VE.focusMapAxis('sinos')">Vale do Sinos</button>
+                  <button class="m3-assist-chip" onclick="VE.focusMapAxis('canoas')">Canoas/Gravataí</button>
+                  <button class="m3-assist-chip" onclick="VE.focusMapAxis('poa')">Porto Alegre</button>
+                </div>
+              </div>
+
+              <div class="m3-map-viewport" id="map-viewport">
+                <div id="rmpa-leaflet-map"></div>
+                <svg id="rmpa-svg-fallback" viewBox="0 0 720 620" xmlns="http://www.w3.org/2000/svg" style="display:none;"></svg>
+
+                <div class="m3-map-legend">
+                  <span><i class="leg-dot" style="background:#188038"></i>Seu Ponto</span>
+                  <span><i class="leg-dot" style="background:#E37400"></i>Disponível</span>
+                  <span><i class="leg-dot" style="background:#B3261E"></i>Rival / Ajuda</span>
+                  <span><i class="leg-dot" style="background:#0B57D0"></i>Divisão Bairros</span>
+                </div>
+
+                <div class="m3-map-fabs">
+                  <button class="m3-fab-sm" onclick="VE.zoomMap('in')" title="Aproximar">
+                    <span class="material-symbols-rounded">add</span>
+                  </button>
+                  <button class="m3-fab-sm" onclick="VE.zoomMap('out')" title="Afastar">
+                    <span class="material-symbols-rounded">remove</span>
+                  </button>
+                  <button class="m3-fab-sm" onclick="VE.focusMapAxis('rmpa')" title="Enquadrar toda a RMPA">
+                    <span class="material-symbols-rounded">my_location</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <aside class="m3-card m3-map-inspector" id="node-inspector"></aside>
+          </div>
+        </section>
+
+        <!-- VIEW 3: EQUIPE & APONTADORES (COM CUSTO, ARRECADAÇÃO, PRÊMIOS, LUCRO/PREJUÍZO) -->
+        <section id="view-equipe" class="view">
+          <div class="m3-kpi-grid-4" id="apontadores-kpi-strip"></div>
+
+          <div class="m3-grid-2" style="margin-top:16px;">
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Apontadores &amp; Equipe Ativa</h2>
+                  <p class="m3-body-xs m3-muted">Acompanhe custo, quanto cada apontador arrecadou, prêmios anotados e lucro ou prejuízo.</p>
+                </div>
+              </div>
+
+              <div class="m3-rh-policies">
+                <button class="m3-switch-card" onclick="VE.togglePoliticaRH('caixinha')">
+                  <div>
+                    <strong>Caixinha de Assistência</strong>
+                    <div class="m3-body-xs m3-muted">1% do lucro positivo • +12 Lealdade fixa</div>
+                  </div>
+                  <span class="m3-status-pill" id="pol-caixinha">OFF</span>
+                </button>
+                <button class="m3-switch-card" onclick="VE.togglePoliticaRH('gerente')">
+                  <div>
+                    <strong>Gerente de Área</strong>
+                    <div class="m3-body-xs m3-muted">R$ 350/turno • Bloqueia desvios "Mão Leve"</div>
+                  </div>
+                  <span class="m3-status-pill" id="pol-gerente">OFF</span>
+                </button>
+              </div>
+
+              <div id="hired-staff-list" class="m3-stack-md"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Adicionar / Recrutar Apontadores</h2>
+                  <p class="m3-body-xs m3-muted">Avalie Lábia, Agilidade, Lealdade, Discrição e escolha em qual ponto alocar.</p>
+                </div>
+                <button class="m3-btn-tonal-sm" onclick="VE.buscarCandidatosUI()">
+                  <span class="material-symbols-rounded">refresh</span>
+                  <span>Buscar (R$ 150)</span>
+                </button>
+              </div>
+              <div id="candidates-list" class="m3-stack-md"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ESTATÍSTICAS DA BANCA & LIVRO CAIXA COMPLETO -->
+        <section id="view-estatisticas" class="view">
+          <div class="m3-kpi-grid-4" id="stats-kpi-grid"></div>
+
+          <div class="m3-grid-2" style="margin-top:16px;">
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Evolução do Caixa &amp; Lucro por Extração</h2>
+                  <p class="m3-body-xs m3-muted">Histórico real de todas as extrações contabilizadas (unitárias, diárias e em lote).</p>
+                </div>
+              </div>
+              <div id="stats-chart-evolucao" class="m3-chart-box"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">DRE Acumulado da Banca</h2>
+                  <p class="m3-body-xs m3-muted">Consolidação contábil completa desde a abertura no Dia 1.</p>
+                </div>
+              </div>
+              <div id="stats-dre-box" class="m3-dre-list"></div>
+            </div>
+          </div>
+
+          <div class="m3-grid-2" style="margin-top:16px;">
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Ranking de Apontadores (Lucro vs. Prejuízo)</h2>
+                  <p class="m3-body-xs m3-muted">Comparativo de arrecadação, custo e prêmios anotados por cambista.</p>
+                </div>
+              </div>
+              <div id="stats-apontadores-table"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Bichos Mais Sorteados &amp; Mais Caros</h2>
+                  <p class="m3-body-xs m3-muted">Frequência de sorteio e total de prêmios pagos por animal.</p>
+                </div>
+              </div>
+              <div id="stats-bichos-box"></div>
+            </div>
+          </div>
+
+          <div class="m3-card" style="margin-top:16px;">
+            <div class="m3-card-head">
+              <div>
+                <h2 class="m3-title-md">Livro Caixa Oficial (Auditoria de Todas as Extrações)</h2>
+                <p class="m3-body-xs m3-muted">Toda extração (1x, Diária, Semanal, Quinzenal ou Mensal) e movimentação operacional entra aqui.</p>
+              </div>
+              <div class="m3-chip-group">
+                <button class="m3-filter-chip active" data-ledger-filter="todos" onclick="VE.setLedgerFilter('todos', this)">Todas</button>
+                <button class="m3-filter-chip" data-ledger-filter="extracao" onclick="VE.setLedgerFilter('extracao', this)">Só Extrações</button>
+                <button class="m3-filter-chip" data-ledger-filter="operacional" onclick="VE.setLedgerFilter('operacional', this)">Operacional / Social</button>
+              </div>
+            </div>
+            <div class="m3-table-wrap" id="stats-ledger-table"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: PODER, POLÍCIA, RIVAIS & NÍVEIS DA CAMPANHA -->
+        <section id="view-poder" class="view">
+          <div id="poder-view-root"></div>
+        </section>
+
+        <!-- VIEW 6: MESA DA CÚPULA -->
+        <section id="view-cupula" class="view">
+          <div class="m3-cupula-hero">
+            <div class="m3-cupula-hero-left">
+              <div class="m3-boss-avatar m3-boss-avatar-lg">
+                <img src="assets/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
+              </div>
+              <div>
+                <span class="m3-chip-tonal tone-bg-purple">Consórcio dos Banqueiros da RMPA</span>
+                <h2 class="m3-title-lg">Mesa da Cúpula</h2>
+                <p class="m3-body-sm m3-muted" id="cupula-status-desc"></p>
+              </div>
+            </div>
+            <div id="cupula-actions-top"></div>
+          </div>
+
+          <div class="m3-grid-2" style="margin-top:16px;">
+            <div class="m3-card">
+              <h2 class="m3-title-md">Receptor de Descarga (Resseguro da RMPA)</h2>
+              <p class="m3-body-sm m3-muted">
+                Bancas menores da Grande Porto Alegre repassam o excesso de risco delas para você. Você retém <strong>85% do valor</strong> (paga 15% de comissão), mas banca integralmente os prêmios sorteados.
+              </p>
+              <div class="m3-mini-stat">
+                <span>Captação de Descarga Externa</span>
+                <strong id="cupula-intake-status">Bloqueada</strong>
+              </div>
+              <div class="m3-action-stack">
+                <button class="m3-btn-filled" id="btn-toggle-intake" disabled onclick="VE.toggleCupulaIntake()">
+                  <span>Alternar Recebimento de Descarga Externa</span>
+                  <strong id="lbl-toggle-intake">DESATIVADO</strong>
+                </button>
+                <button class="m3-btn-tonal" id="btn-fundo-mutuo" disabled onclick="VE.contribuirFundoMutuo()">
+                  <span>Aportar no Fundo de Compensação (+15 Prestígio, -12% Calor)</span>
+                  <strong>R$ 5.000 (Vivo)</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="m3-card">
+              <h2 class="m3-title-md">Membros Atuais da Cúpula</h2>
+              <div class="m3-stack-sm" id="cupula-members-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: FACHADAS, POLÍTICA & COMUNIDADE -->
+        <section id="view-gestao" class="view">
+          <div class="m3-grid-2">
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Fachadas Comerciais (Esquentamento)</h2>
+                  <p class="m3-body-xs m3-muted">Converta Caixa Vivo em Saldo Limpo (PJ) para blindagem política, ações sociais e pontos de alto tier.</p>
+                </div>
+              </div>
+              <div id="facades-list" class="m3-stack-sm"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-card-head">
+                <div>
+                  <h2 class="m3-title-md">Comunidade, Samba, ONGs &amp; Política</h2>
+                  <p class="m3-body-xs m3-muted">Apoio Comunitário: <strong id="community-val" class="tone-green">18 / 100</strong> • MNLM, SUS, CPERS, Escolas de Samba, Associações &amp; ONGs da RMPA</p>
+                </div>
+                <button class="m3-btn-filled m3-btn-success m3-btn-sm" onclick="VE.abrirPedidoComunitarioAnimado(true)">
+                  <span class="material-symbols-rounded">movie</span>
+                  <span>Ver Pedido Animado</span>
+                </button>
+              </div>
+
+              <div class="m3-action-stack">
+                <button class="m3-btn-tonal" onclick="VE.acaoPolitica('arrego')">
+                  <span>Pagar Arrego Local (Reduz -25% Calor)</span>
+                  <strong>R$ 500 (Vivo)</strong>
+                </button>
+                <button class="m3-btn-tonal" onclick="VE.acaoPolitica('varzea')">
+                  <span>Patrocinar Futebol de Várzea (+12 Comunidade)</span>
+                  <strong>R$ 1.200 (Vivo)</strong>
+                </button>
+                <button class="m3-btn-tonal" onclick="VE.acaoPolitica('cestas')">
+                  <span>Mutirão de Cestas Básicas (+20 Comunidade, -10% Calor)</span>
+                  <strong>R$ 2.500 (Limpo)</strong>
+                </button>
+                <button class="m3-btn-tonal" onclick="VE.acaoPolitica('vereador')">
+                  <span>Articulação Municipal (-40% Calor Policial)</span>
+                  <strong>R$ 8.000 (Limpo)</strong>
+                </button>
+              </div>
+
+              <h3 class="m3-section-sub" style="margin-top:8px;">Histórico de Pedidos da Comunidade (clique para localizar no mapa)</h3>
+              <div id="social-history-list" class="m3-stack-sm"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TICKER LATERAL (M3 NAVIGATION DRAWER / FEED) -->
+    <aside class="m3-sidebar" id="m3-sidebar">
+      <div class="m3-sidebar-header">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="material-symbols-rounded">radio</span>
+          <span>Rádio, Sonhos &amp; Rua</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="m3-badge-count" id="feed-count">0</span>
+          <button class="m3-icon-btn-sm" onclick="VE.toggleSidebar()" title="Recolher painel lateral">
+            <span class="material-symbols-rounded" style="font-size:17px;">chevron_right</span>
+          </button>
+        </div>
+      </div>
+      <div class="m3-feed-list" id="feed-list"></div>
+    </aside>
+  </div>
+
+  <!-- MATERIAL 3 DIALOG: EXTRAÇÃO (UNITÁRIA, DIÁRIA COM GANHADORES OU LOTE) -->
+  <div class="m3-dialog-scrim" id="draw-modal" onclick="if(event.target===this) VE.fecharModalExtracao()">
+    <div class="m3-dialog-box" id="draw-modal-content"></div>
+  </div>
+
+  <!-- MATERIAL 3 SNACKBAR -->
+  <div class="m3-snackbar" id="m3-snackbar"></div>
+
+  <!-- ENTRYPOINT VITE + TYPESCRIPT -->
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

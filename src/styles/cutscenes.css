@@ -1,0 +1,334 @@
+/* ==========================================================================
+   Cutscenes Cinematográficas Estilo HQ / GTA (GSAP) + Animação do Sorteio
+   ========================================================================== */
+
+.cs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 35%, rgba(20, 32, 58, 0.94), rgba(6, 10, 18, 0.97));
+  backdrop-filter: blur(8px);
+  padding: 56px 20px;
+  cursor: pointer;
+  overflow-y: auto;
+}
+.cs-overlay.open {
+  display: flex;
+}
+
+/* Paletas de humor (mood) por cena */
+.cs-overlay[data-mood="gold"] {
+  --cs-accent: #fbbc04;
+  --cs-glow: rgba(251, 188, 4, 0.32);
+}
+.cs-overlay[data-mood="police"],
+.cs-overlay[data-mood="danger"] {
+  --cs-accent: #ef4444;
+  --cs-glow: rgba(239, 68, 68, 0.38);
+}
+.cs-overlay[data-mood="purple"] {
+  --cs-accent: #c084fc;
+  --cs-glow: rgba(192, 132, 252, 0.35);
+}
+.cs-overlay[data-mood="social"] {
+  --cs-accent: #4ade80;
+  --cs-glow: rgba(74, 222, 128, 0.32);
+}
+.cs-overlay[data-mood="rival"] {
+  --cs-accent: #fb923c;
+  --cs-glow: rgba(251, 146, 60, 0.35);
+}
+
+/* Barras widescreen de cinema */
+.cs-letterbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background: #04070d;
+  z-index: 3004;
+  pointer-events: none;
+}
+.cs-bar-top { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.cs-bar-bottom { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* Textura sutil de HQ (halftone) */
+.cs-halftone {
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+  pointer-events: none;
+  z-index: 3001;
+}
+
+/* Giroflex vermelho/azul nas cenas policiais */
+.cs-siren-strobe {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3002;
+}
+.cs-overlay[data-mood="police"] .cs-siren-strobe,
+.cs-overlay[data-mood="danger"] .cs-siren-strobe {
+  opacity: 1;
+  animation: csSirenFlash 0.9s infinite alternate ease-in-out;
+}
+@keyframes csSirenFlash {
+  0% { background: radial-gradient(circle at 12% 20%, rgba(239, 68, 68, 0.22), transparent 55%); }
+  100% { background: radial-gradient(circle at 88% 20%, rgba(37, 99, 235, 0.24), transparent 55%); }
+}
+
+.cs-stage {
+  position: relative;
+  z-index: 3005;
+  width: 100%;
+  max-width: 880px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cs-top-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cs-chapter-pill {
+  background: var(--cs-accent, #fbbc04);
+  color: #0b1120;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  box-shadow: 0 0 22px var(--cs-glow, rgba(251, 188, 4, 0.35));
+}
+.cs-step-indicator {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+.cs-skip-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cs-skip-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+.cs-scene-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.4px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+}
+
+.cs-comic-panel {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid var(--cs-accent, #fbbc04);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px var(--cs-glow, rgba(251, 188, 4, 0.22));
+}
+
+.cs-portrait-frame {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  max-width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: #0b1120;
+  align-self: start;
+  flex-shrink: 0;
+}
+.cs-portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.cs-location-tag {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(6, 10, 18, 0.85);
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+}
+
+.cs-dialogue-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.cs-speaker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 10px;
+}
+.cs-speaker-name {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--cs-accent, #fbbc04);
+}
+.cs-speaker-role {
+  font-size: 0.78rem;
+  color: rgba(226, 232, 240, 0.75);
+}
+
+.cs-dialogue-text {
+  font-size: 1.04rem;
+  line-height: 1.58;
+  color: #f8fafc;
+  min-height: 88px;
+  white-space: pre-line;
+}
+
+.cs-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+.cs-hashtag {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--cs-accent, #fbbc04);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.cs-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+.cs-actions-row:empty {
+  display: none;
+}
+.cs-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.cs-action-btn strong { font-size: 0.8rem; line-height: 1.2; }
+.cs-action-btn small { font-size: 0.68rem; opacity: 0.8; }
+.cs-action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.16);
+}
+.cs-action-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.cs-action-btn.tone-success {
+  background: rgba(24, 128, 56, 0.85);
+  border-color: #4ade80;
+}
+.cs-action-btn.tone-primary {
+  background: rgba(11, 87, 208, 0.82);
+  border-color: #60a5fa;
+}
+.cs-action-btn.tone-danger {
+  background: rgba(179, 38, 30, 0.65);
+  border-color: #f87171;
+}
+
+.cs-controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cs-hint {
+  font-size: 0.72rem;
+  color: rgba(203, 213, 225, 0.65);
+}
+.cs-next-btn {
+  background: var(--cs-accent, #fbbc04);
+  color: #0f172a;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 16px var(--cs-glow, rgba(251, 188, 4, 0.35));
+}
+.cs-next-btn:hover { filter: brightness(1.08); }
+
+/* Perspectiva 3D para flip dos cartões sorteados */
+.draw-prizes-grid {
+  perspective: 900px;
+}
+.draw-prize-slot {
+  transform-style: preserve-3d;
+}
+
+@media (max-width: 768px) {
+  .cs-letterbox { height: 22px; }
+  .cs-scene-title { font-size: 1.3rem; }
+  .cs-comic-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+  .cs-portrait-frame {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto;
+  }
+  .cs-dialogue-text {
+    font-size: 0.92rem;
+    min-height: 76px;
+  }
+}
