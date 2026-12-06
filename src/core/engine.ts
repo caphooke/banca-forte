@@ -140,7 +140,7 @@ export function createInitialState(): GameState {
         nome: "Seu Antônio (Sócio)",
         cargo: "Cambista",
         pontoId: "sapucaia",
-        avatar: "assets/avatars/avatar_apontador_mesa.png",
+        avatar: getUniqueAvatar("Seu Antônio (Sócio)"),
         custoContratacao: 0,
         salarioTurno: 0,
         labia: 58,
