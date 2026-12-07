@@ -15,84 +15,156 @@
 
   <!-- MATERIAL 3 TOP APP BAR -->
   <header class="m3-top-bar">
-    <div class="m3-brand-block">
-      <div class="m3-boss-avatar" style="cursor:pointer;" onclick="VE.switchTab('perfil')" title="Abrir Perfil & Skills RPG">
-        <img id="hud-boss-avatar-img" src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
-      </div>
-      <div class="m3-brand-text">
-        <div class="m3-brand-row">
-          <h1 id="hud-banca-title">Banca Forte</h1>
-          <span class="m3-rank-chip" id="boss-rank-badge">Apontador Independente</span>
-          <button class="m3-chip-tonal tone-bg-purple" id="hud-level-chip" style="border:none; cursor:pointer;" onclick="VE.switchTab('poder')" title="Ver Progressão de Níveis & Poder">Nível 1</button>
+    <div class="m3-top-row-primary">
+      <div class="m3-brand-block">
+        <div class="m3-boss-avatar" style="cursor:pointer;" onclick="VE.switchTab('perfil')" title="Abrir Perfil & Skills RPG">
+          <img id="hud-boss-avatar-img" src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
         </div>
-        <div class="m3-subtitle" id="hud-subtitle">Dia 1 • PTM (11:00) • 1 Ponto Ativo</div>
+        <div class="m3-brand-text">
+          <div class="m3-brand-row">
+            <h1 id="hud-banca-title">Banca Forte</h1>
+            <span class="m3-rank-chip" id="boss-rank-badge">Apontador Independente</span>
+            <button class="m3-chip-tonal tone-bg-purple" id="hud-level-chip" style="border:none; cursor:pointer;" onclick="VE.switchTab('poder')" title="Ver Progressão de Níveis & Poder">Nível 1</button>
+          </div>
+          <div class="m3-subtitle" id="hud-subtitle">Dia 1 • PTM (11:00) • 1 Ponto Ativo</div>
+        </div>
+      </div>
+
+      <div class="m3-top-right-utils">
+        <button class="m3-icon-btn" id="btn-music-toggle" onclick="VE.toggleMusicUI()" title="Ligar / Pausar trilha sonora Funk">
+          <span class="material-symbols-rounded" id="music-icon">music_note</span>
+        </button>
+
+        <button class="m3-icon-btn" id="btn-voice-toggle" onclick="VE.toggleVoiceUI()" title="Ativar / Silenciar narração gaúcha (Porto Alegre)">
+          <span class="material-symbols-rounded" id="voice-icon">record_voice_over</span>
+        </button>
+
+        <button class="m3-icon-btn" id="btn-sfx-toggle" onclick="VE.toggleSfxUI()" title="Ativar / Silenciar efeitos sonoros">
+          <span class="material-symbols-rounded" id="sfx-icon">volume_up</span>
+        </button>
+
+        <button class="m3-icon-btn" id="btn-theme-toggle" onclick="VE.toggleTheme()" title="Alternar tema Claro / Escuro (Material 3)">
+          <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
+        </button>
+
+        <!-- MENU SAAS AUTO-RECOLHÍVEL NO TOPO À DIREITA -->
+        <div class="saas-menu-anchor" id="saas-menu-anchor">
+          <button class="saas-menu-trigger" id="btn-saas-menu" type="button" onclick="VE.toggleSaasMenu()" aria-expanded="false" aria-controls="saas-menu-dropdown" title="Abrir menu de navegação">
+            <span class="material-symbols-rounded" id="saas-menu-icon">menu</span>
+            <span class="saas-menu-trigger-lbl" id="saas-active-tab-label">Cartela &amp; Descarga</span>
+            <span class="saas-menu-dot" id="saas-menu-dot" style="display:none;"></span>
+            <span class="material-symbols-rounded saas-chevron" id="saas-menu-chevron">expand_more</span>
+          </button>
+
+          <div class="saas-menu-dropdown" id="saas-menu-dropdown" role="menu" aria-label="Menu de navegação do jogo">
+            <div class="saas-menu-section-lbl">Operação</div>
+            <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
+              <span class="material-symbols-rounded">pets</span>
+              <span>Cartela &amp; Descarga</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="mapa" onclick="VE.switchTab('mapa', this)">
+              <span class="material-symbols-rounded">map</span>
+              <span>Mapa &amp; Comércios</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="equipe" onclick="VE.switchTab('equipe', this)">
+              <span class="material-symbols-rounded">groups</span>
+              <span>Equipe &amp; Apontadores</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="estatisticas" onclick="VE.switchTab('estatisticas', this)">
+              <span class="material-symbols-rounded">analytics</span>
+              <span>Estatísticas</span>
+            </button>
+
+            <div class="saas-menu-divider"></div>
+            <div class="saas-menu-section-lbl">Poder, Conselho &amp; RPG</div>
+            <button class="nav-pill-btn" data-tab="poder" onclick="VE.switchTab('poder', this)">
+              <span class="material-symbols-rounded">shield</span>
+              <span>Poder &amp; Polícia</span>
+              <span class="m3-nav-lvl-pill" id="nav-level-badge">N1</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="cupula" onclick="VE.switchTab('cupula', this)">
+              <span class="material-symbols-rounded">workspace_premium</span>
+              <span>Conselho / Cúpula</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
+              <span class="material-symbols-rounded">storefront</span>
+              <span>Fachadas &amp; Social</span>
+            </button>
+            <button class="nav-pill-btn" data-tab="perfil" onclick="VE.switchTab('perfil', this)">
+              <span class="material-symbols-rounded">casino</span>
+              <span>Perfil &amp; Skills</span>
+              <span class="m3-nav-lvl-pill tone-bg-green" id="nav-skill-badge" style="display:none;">+5</span>
+            </button>
+
+            <div class="saas-menu-divider"></div>
+            <div class="saas-menu-footer">
+              <button class="m3-btn-tonal-sm m3-right-footer-btn" id="btn-toggle-sidebar-nav" onclick="VE.toggleSidebar(); VE.closeSaasMenu();" title="Mostrar / Recolher Rádio, Sonhos & Rua">
+                <span style="display:flex; align-items:center; gap:6px;">
+                  <span class="material-symbols-rounded" id="sidebar-toggle-icon">dock_to_left</span>
+                  <span>Rádio &amp; Rua</span>
+                </span>
+                <span class="m3-badge-count" id="feed-count-mini">0</span>
+              </button>
+              <button class="m3-text-btn-danger m3-right-footer-btn" onclick="VE.closeSaasMenu(); VE.confirmarReset();" title="Reiniciar campanha do Dia 1">
+                <span class="material-symbols-rounded">restart_alt</span>
+                <span>Reiniciar Jogo</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="m3-hud-metrics">
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Caixa Vivo (Rua)</span>
-        <strong class="m3-metric-val tone-green" id="hud-cash">R$ 4.500,00</strong>
-      </div>
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Saldo Limpo (PJ)</span>
-        <strong class="m3-metric-val" id="hud-clean">R$ 0,00</strong>
-      </div>
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Maior Risco Retido</span>
-        <strong class="m3-metric-val tone-amber" id="hud-max-risk">R$ 0,00</strong>
-      </div>
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Credibilidade</span>
-        <strong class="m3-metric-val" id="hud-cred">55 / 100</strong>
-      </div>
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Calor Policial</span>
-        <strong class="m3-metric-val tone-green" id="hud-heat">10%</strong>
-      </div>
-      <div class="m3-metric-chip">
-        <span class="m3-metric-label">Cúpula</span>
-        <strong class="m3-metric-val tone-purple" id="hud-cupula">Fora</strong>
-      </div>
-    </div>
-
-    <div class="m3-draw-actions">
-      <button class="m3-btn-social-pulse" id="btn-social-hud" onclick="VE.abrirPedidoComunitarioNoMapa(false)">
-        <span class="material-symbols-rounded">volunteer_activism</span>
-        <span id="btn-social-hud-label">Pedido Social!</span>
-      </button>
-
-      <button class="m3-fab-extended" onclick="VE.executarExtracaoUnica()" title="Roda 1 extração e exibe os apostadores ganhadores">
-        <span class="material-symbols-rounded">casino</span>
-        <span>1 Extração</span>
-      </button>
-
-      <button class="m3-btn-tonal-pill" onclick="VE.executarExtracaoDiariaUI()" title="Fecha o dia inteiro (PTM, PT e PTN) com lista de apostadores ganhadores">
-        <span class="material-symbols-rounded">today</span>
-        <span>Diária (3)</span>
-      </button>
-
-      <div class="m3-batch-group">
-        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(21, 'Semanal')" title="Simula 7 dias (21 extrações contabilizadas no caixa)">Semanal</button>
-        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(45, 'Quinzenal')" title="Simula 15 dias (45 extrações contabilizadas no caixa)">Quinzenal</button>
-        <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(90, 'Mensal')" title="Simula 30 dias (90 extrações contabilizadas no caixa)">Mensal</button>
+    <div class="m3-top-row-secondary">
+      <div class="m3-hud-metrics">
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Caixa Vivo (Rua)</span>
+          <strong class="m3-metric-val tone-green" id="hud-cash">R$ 4.500,00</strong>
+        </div>
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Saldo Limpo (PJ)</span>
+          <strong class="m3-metric-val" id="hud-clean">R$ 0,00</strong>
+        </div>
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Maior Risco Retido</span>
+          <strong class="m3-metric-val tone-amber" id="hud-max-risk">R$ 0,00</strong>
+        </div>
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Credibilidade</span>
+          <strong class="m3-metric-val" id="hud-cred">55 / 100</strong>
+        </div>
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Calor Policial</span>
+          <strong class="m3-metric-val tone-green" id="hud-heat">10%</strong>
+        </div>
+        <div class="m3-metric-chip">
+          <span class="m3-metric-label">Cúpula</span>
+          <strong class="m3-metric-val tone-purple" id="hud-cupula">Fora</strong>
+        </div>
       </div>
 
-      <button class="m3-icon-btn" id="btn-music-toggle" onclick="VE.toggleMusicUI()" title="Ligar / Pausar trilha sonora Funk">
-        <span class="material-symbols-rounded" id="music-icon">music_note</span>
-      </button>
+      <div class="m3-draw-actions">
+        <button class="m3-btn-social-pulse" id="btn-social-hud" onclick="VE.abrirPedidoComunitarioNoMapa(false)">
+          <span class="material-symbols-rounded">volunteer_activism</span>
+          <span id="btn-social-hud-label">Pedido Social!</span>
+        </button>
 
-      <button class="m3-icon-btn" id="btn-voice-toggle" onclick="VE.toggleVoiceUI()" title="Ativar / Silenciar narração gaúcha (Porto Alegre)">
-        <span class="material-symbols-rounded" id="voice-icon">record_voice_over</span>
-      </button>
+        <button class="m3-fab-extended" onclick="VE.executarExtracaoUnica()" title="Roda 1 extração e exibe os apostadores ganhadores">
+          <span class="material-symbols-rounded">casino</span>
+          <span>1 Extração</span>
+        </button>
 
-      <button class="m3-icon-btn" id="btn-sfx-toggle" onclick="VE.toggleSfxUI()" title="Ativar / Silenciar efeitos sonoros">
-        <span class="material-symbols-rounded" id="sfx-icon">volume_up</span>
-      </button>
+        <button class="m3-btn-tonal-pill" onclick="VE.executarExtracaoDiariaUI()" title="Fecha o dia inteiro (PTM, PT e PTN) com lista de apostadores ganhadores">
+          <span class="material-symbols-rounded">today</span>
+          <span>Diária (3)</span>
+        </button>
 
-      <button class="m3-icon-btn" id="btn-theme-toggle" onclick="VE.toggleTheme()" title="Alternar tema Claro / Escuro (Material 3)">
-        <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
-      </button>
+        <div class="m3-batch-group">
+          <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(21, 'Semanal')" title="Simula 7 dias (21 extrações contabilizadas no caixa)">Semanal</button>
+          <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(45, 'Quinzenal')" title="Simula 15 dias (45 extrações contabilizadas no caixa)">Quinzenal</button>
+          <button class="m3-btn-outlined-pill" onclick="VE.executarExtracaoLote(90, 'Mensal')" title="Simula 30 dias (90 extrações contabilizadas no caixa)">Mensal</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -438,65 +510,6 @@
         </div>
       </div>
       <div class="m3-feed-list" id="feed-list"></div>
-    </aside>
-
-    <!-- MENU LATERAL À DIREITA (SUBSTITUI AS ABAS HORIZONTAIS) -->
-    <aside class="m3-right-nav" aria-label="Menu lateral do jogo">
-      <div class="m3-right-nav-head">
-        <span class="material-symbols-rounded">menu_book</span>
-        <span>MENU DA BANCA</span>
-      </div>
-
-      <nav class="m3-right-nav-list">
-        <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
-          <span class="material-symbols-rounded">pets</span>
-          <span>Cartela &amp; Descarga</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="mapa" onclick="VE.switchTab('mapa', this)">
-          <span class="material-symbols-rounded">map</span>
-          <span>Mapa &amp; Comércios</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="equipe" onclick="VE.switchTab('equipe', this)">
-          <span class="material-symbols-rounded">groups</span>
-          <span>Equipe &amp; Apontadores</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="estatisticas" onclick="VE.switchTab('estatisticas', this)">
-          <span class="material-symbols-rounded">analytics</span>
-          <span>Estatísticas</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="poder" onclick="VE.switchTab('poder', this)">
-          <span class="material-symbols-rounded">shield</span>
-          <span>Poder &amp; Polícia</span>
-          <span class="m3-nav-lvl-pill" id="nav-level-badge">N1</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="cupula" onclick="VE.switchTab('cupula', this)">
-          <span class="material-symbols-rounded">workspace_premium</span>
-          <span>Conselho / Cúpula</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
-          <span class="material-symbols-rounded">storefront</span>
-          <span>Fachadas &amp; Social</span>
-        </button>
-        <button class="nav-pill-btn" data-tab="perfil" onclick="VE.switchTab('perfil', this)">
-          <span class="material-symbols-rounded">casino</span>
-          <span>Perfil &amp; Skills</span>
-          <span class="m3-nav-lvl-pill tone-bg-green" id="nav-skill-badge" style="display:none;">+5</span>
-        </button>
-      </nav>
-
-      <div class="m3-right-nav-footer">
-        <button class="m3-btn-tonal-sm m3-right-footer-btn" id="btn-toggle-sidebar-nav" onclick="VE.toggleSidebar()" title="Mostrar / Recolher Rádio, Sonhos & Rua">
-          <span style="display:flex; align-items:center; gap:6px;">
-            <span class="material-symbols-rounded" id="sidebar-toggle-icon">dock_to_left</span>
-            <span>Rádio &amp; Rua</span>
-          </span>
-          <span class="m3-badge-count" id="feed-count-mini">0</span>
-        </button>
-        <button class="m3-text-btn-danger m3-right-footer-btn" onclick="VE.confirmarReset()" title="Reiniciar campanha do Dia 1">
-          <span class="material-symbols-rounded">restart_alt</span>
-          <span>Reiniciar Jogo</span>
-        </button>
-      </div>
     </aside>
   </div>
 

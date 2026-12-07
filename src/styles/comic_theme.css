@@ -193,37 +193,46 @@ body {
   letter-spacing: 0.4px;
 }
 
-/* ==================== MENU LATERAL À DIREITA (ESTILO FICHÁRIO DE HQ) ==================== */
-.m3-right-nav {
-  background: var(--hq-panel-tint);
-  border-left: 3px solid var(--hq-ink);
+/* ==================== MENU SAAS AUTO-RECOLHÍVEL NO TOPO À DIREITA (HQ) ==================== */
+.m3-top-bar {
+  position: relative;
+  z-index: 2300;
 }
-.m3-right-nav-head {
-  background: var(--hq-cobalt);
-  color: #ffffff;
-  border-bottom: 2.5px solid var(--hq-ink);
-  font-family: 'Bangers', 'Space Grotesk', sans-serif;
-  font-size: 1.25rem;
-  letter-spacing: 1.2px;
-  font-weight: 400;
+.saas-menu-trigger {
+  background: var(--hq-cobalt) !important;
+  color: #ffffff !important;
+  border: 2.5px solid var(--hq-ink) !important;
+  border-radius: 8px !important;
+  box-shadow: 3px 3px 0 var(--hq-ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
-[data-theme="dark"] .m3-right-nav-head {
-  background: #1b3668;
-  color: var(--hq-yellow);
+[data-theme="dark"] .saas-menu-trigger {
+  background: #234681 !important;
+  color: var(--hq-yellow) !important;
 }
-.m3-right-nav-footer {
-  border-top: 2.5px solid var(--hq-ink);
-  background: var(--hq-panel-deep);
+.saas-menu-trigger:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--hq-ink);
+}
+.saas-menu-anchor.open .saas-menu-trigger {
+  background: var(--hq-yellow) !important;
+  color: #14171f !important;
+}
+.saas-menu-dropdown {
+  background: var(--hq-panel) !important;
+  border: 3px solid var(--hq-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: 6px 6px 0 var(--hq-ink) !important;
 }
 .nav-pill-btn {
   border: 2px solid var(--hq-ink);
   border-radius: 8px;
-  background: var(--hq-panel);
+  background: var(--hq-panel-tint);
   color: var(--hq-ink);
   box-shadow: 2px 2px 0 var(--hq-ink);
   font-weight: 700;
   font-size: 0.78rem;
-  padding: 9px 11px;
+  padding: 8px 10px;
   gap: 7px;
   flex-shrink: 0;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.12s ease;

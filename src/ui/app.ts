@@ -35,6 +35,52 @@ let ledgerFilter: "todos" | "extracao" | "operacional" = "todos";
 let snackbarTimer: number | null = null;
 let pendingCommunityAutoMap = false;
 let pendingCutsceneQueue: string[] = [];
+let saasMenuCloseTimer: number | null = null;
+let saasMenuOpenedByHoverAt = 0;
+
+const TAB_LABELS: Record<string, string> = {
+  mesa: "Cartela & Descarga",
+  mapa: "Mapa & Comércios",
+  equipe: "Equipe & Apontadores",
+  estatisticas: "Estatísticas",
+  poder: "Poder & Polícia",
+  cupula: "Conselho / Cúpula",
+  gestao: "Fachadas & Social",
+  perfil: "Perfil & Skills"
+};
+
+export function openSaasMenu(): void {
+  if (saasMenuCloseTimer !== null) {
+    window.clearTimeout(saasMenuCloseTimer);
+    saasMenuCloseTimer = null;
+  }
+  const anchor = document.getElementById("saas-menu-anchor");
+  const trigger = document.getElementById("btn-saas-menu");
+  if (anchor) anchor.classList.add("open");
+  if (trigger) trigger.setAttribute("aria-expanded", "true");
+}
+
+export function closeSaasMenu(): void {
+  if (saasMenuCloseTimer !== null) {
+    window.clearTimeout(saasMenuCloseTimer);
+    saasMenuCloseTimer = null;
+  }
+  const anchor = document.getElementById("saas-menu-anchor");
+  const trigger = document.getElementById("btn-saas-menu");
+  if (anchor) anchor.classList.remove("open");
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+}
+
+export function toggleSaasMenu(): void {
+  const anchor = document.getElementById("saas-menu-anchor");
+  if (!anchor) return;
+  const isOpen = anchor.classList.contains("open");
+  if (isOpen && Date.now() - saasMenuOpenedByHoverAt < 380) {
+    return;
+  }
+  if (isOpen) closeSaasMenu();
+  else openSaasMenu();
+}
 
 function queueCutscene(id: string): void {
   if (!pendingCutsceneQueue.includes(id)) pendingCutsceneQueue.push(id);
@@ -105,6 +151,9 @@ export function switchTab(tabId: string, btn?: HTMLElement | null): void {
   const targetBtn = btn || document.querySelector<HTMLElement>(`.nav-pill-btn[data-tab="${tabId}"]`);
   if (targetBtn) targetBtn.classList.add("active");
   document.getElementById(`view-${tabId}`)?.classList.add("active");
+  const activeLbl = document.getElementById("saas-active-tab-label");
+  if (activeLbl) activeLbl.innerText = TAB_LABELS[tabId] || "Menu";
+  closeSaasMenu();
   if (tabId === "mapa") setTimeout(() => renderMapa(), 40);
   if (tabId === "estatisticas") renderEstatisticas();
   if (tabId === "poder") sistemasUi.renderPoderView();
@@ -1425,10 +1474,14 @@ export function renderTudo(): void {
   const navLvl = document.getElementById("nav-level-badge");
   if (navLvl) navLvl.innerText = `N${s.nivelCampanha || 1}`;
   const navSkill = document.getElementById("nav-skill-badge");
+  const saasDot = document.getElementById("saas-menu-dot");
+  const skillPts = s.perfil?.pontosSkill || 0;
   if (navSkill) {
-    const pts = s.perfil?.pontosSkill || 0;
-    navSkill.style.display = pts > 0 ? "inline-flex" : "none";
-    navSkill.innerText = `+${pts}`;
+    navSkill.style.display = skillPts > 0 ? "inline-flex" : "none";
+    navSkill.innerText = `+${skillPts}`;
+  }
+  if (saasDot) {
+    saasDot.style.display = skillPts > 0 ? "inline-block" : "none";
   }
 
   renderMesa();
@@ -1484,6 +1537,37 @@ export function bootstrapApp(): Record<string, unknown> {
 
   renderTudo();
 
+  // Menu SaaS auto-recolhível: fecha ao clicar fora, pressionar Esc ou sair com o mouse no desktop
+  const saasAnchor = document.getElementById("saas-menu-anchor");
+  if (saasAnchor) {
+    saasAnchor.addEventListener("pointerenter", (ev: PointerEvent) => {
+      if (ev.pointerType !== "mouse" || window.innerWidth <= 900) return;
+      if (saasMenuCloseTimer !== null) {
+        window.clearTimeout(saasMenuCloseTimer);
+        saasMenuCloseTimer = null;
+      }
+      if (!saasAnchor.classList.contains("open")) {
+        saasMenuOpenedByHoverAt = Date.now();
+        openSaasMenu();
+      }
+    });
+    saasAnchor.addEventListener("pointerleave", (ev: PointerEvent) => {
+      if (ev.pointerType !== "mouse" || window.innerWidth <= 900) return;
+      if (saasMenuCloseTimer !== null) window.clearTimeout(saasMenuCloseTimer);
+      saasMenuCloseTimer = window.setTimeout(() => {
+        closeSaasMenu();
+      }, 260);
+    });
+  }
+  document.addEventListener("click", (ev: MouseEvent) => {
+    const anchor = document.getElementById("saas-menu-anchor");
+    if (!anchor || !anchor.classList.contains("open")) return;
+    if (!anchor.contains(ev.target as Node)) closeSaasMenu();
+  });
+  window.addEventListener("keydown", (ev: KeyboardEvent) => {
+    if (ev.key === "Escape") closeSaasMenu();
+  });
+
   // Inicia trilha ambiente suave no primeiro clique do usuário (política de autoplay dos navegadores)
   const unlockAudioOnce = () => {
     if (!audioManager.isMuted() && !audioManager.isMusicMuted()) audioManager.startAmbientLoop();
@@ -1516,6 +1600,9 @@ export function bootstrapApp(): Record<string, unknown> {
     fmt,
     toast,
     switchTab,
+    openSaasMenu,
+    closeSaasMenu,
+    toggleSaasMenu,
     toggleTheme,
     toggleSidebar,
     subirSkillRPG,
