@@ -464,29 +464,75 @@ body {
 }
 .m3-text-btn-danger:hover { background: var(--md-error-container); color: var(--md-on-error-container); }
 
-/* ==================== MAIN LAYOUT & NAVIGATION ==================== */
+/* ==================== MAIN LAYOUT & RIGHT SIDEBAR MENU ==================== */
 .m3-shell {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: minmax(0, 1fr) 290px 226px;
   overflow: hidden;
   transition: grid-template-columns 0.18s ease;
 }
 .m3-shell.sidebar-collapsed {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr) 226px;
 }
 .m3-shell.sidebar-collapsed .m3-sidebar {
   display: none;
-}
-.m3-shell.sidebar-collapsed .m3-workspace {
-  border-right: none;
 }
 
 .m3-workspace {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-right: 1px solid var(--md-outline-variant);
+  min-width: 0;
+}
+
+.m3-right-nav {
+  display: flex;
+  flex-direction: column;
+  background: var(--md-surface-container-low);
+  border-left: 1px solid var(--md-outline-variant);
+  overflow-y: auto;
+  min-width: 0;
+}
+.m3-right-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+.m3-right-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 10px;
+  flex: 1;
+}
+.m3-right-nav-list .nav-pill-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  gap: 8px;
+}
+.m3-right-nav-list .m3-nav-lvl-pill {
+  margin-left: auto;
+}
+.m3-right-nav-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--md-outline-variant);
+}
+.m3-right-footer-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 8px 10px !important;
 }
 
 .m3-nav-bar {
@@ -1657,8 +1703,10 @@ body {
 /* ==================== RESPONSIVO (TABLET & CELULAR) ==================== */
 @media (max-width: 1180px) {
   .m3-levels-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .m3-shell { grid-template-columns: 1fr; }
+  .m3-shell { grid-template-columns: minmax(0, 1fr) 210px; }
+  .m3-shell.sidebar-collapsed { grid-template-columns: minmax(0, 1fr) 210px; }
   .m3-sidebar { display: none; }
+  .m3-shell:not(.sidebar-collapsed) .m3-sidebar { display: flex; position: fixed; right: 210px; top: 96px; bottom: 0; width: 280px; z-index: 60; box-shadow: var(--md-elev-3); }
   .animals-grid { grid-template-columns: repeat(3, 1fr); }
   .draw-prizes-grid { grid-template-columns: repeat(3, 1fr); }
   .grid-2, .m3-grid-2 { grid-template-columns: minmax(0, 1fr); }
@@ -1778,11 +1826,37 @@ body {
     height: 32px;
   }
 
-  /* Shell & Workspace: scroll fluido natural no celular */
-  .m3-shell {
-    display: block;
+  /* Shell & Workspace: menu lateral vira barra compacta no topo no celular */
+  .m3-shell,
+  .m3-shell.sidebar-collapsed {
+    display: flex;
+    flex-direction: column;
     overflow: visible;
     flex: none;
+  }
+  .m3-right-nav {
+    order: -1;
+    border-left: none;
+    border-bottom: 2px solid var(--md-outline-variant);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .m3-right-nav-head { display: none; }
+  .m3-right-nav-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .m3-right-nav-list .nav-pill-btn {
+    width: auto;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+  .m3-right-nav-footer {
+    flex-direction: row;
+    padding: 4px 8px 6px;
   }
   .m3-workspace {
     overflow: visible;

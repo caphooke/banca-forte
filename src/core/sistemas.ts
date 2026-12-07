@@ -13,7 +13,8 @@ import type {
   GameState,
   NivelCampanhaInfo,
   PresenteAutoridade,
-  StaffMember
+  StaffMember,
+  Territorio
 } from "../types/game";
 
 function clone<T>(o: T): T {
@@ -135,6 +136,47 @@ export function esfriarPonto(s: GameState, territorioId: string): boolean {
   return true;
 }
 
+export function convencerComercio(
+  s: GameState,
+  territorioId: string,
+  comercioId: string,
+  registrarMovimentoCaixa: LedgerFn
+): { ok: boolean; msg: string; comercio?: Territorio["comercios"][number]; territorio?: Territorio } {
+  const t = s.territorios.find(x => x.id === territorioId && x.owned);
+  if (!t) return { ok: false, msg: "Você precisa abrir o ponto neste território primeiro." };
+  const c = (t.comercios || []).find(x => x.id === comercioId);
+  if (!c) return { ok: false, msg: "Comércio não encontrado." };
+  if (c.convencido) return { ok: false, msg: `${c.nome} já opera com a Banca Forte.` };
+  if (s.comunidade < c.comunidadeMin) {
+    return {
+      ok: false,
+      msg: `Falta apoio comunitário! ${c.dono} (${c.nome}) exige pelo menos ${c.comunidadeMin}/100 de Comunidade (atual: ${Math.round(s.comunidade)}).`
+    };
+  }
+  let dv = 0;
+  let dl = 0;
+  if (s.caixaVivo >= c.custoAcerto) {
+    s.caixaVivo = r2(s.caixaVivo - c.custoAcerto);
+    dv = -c.custoAcerto;
+  } else if (s.saldoLimpo >= c.custoAcerto) {
+    s.saldoLimpo = r2(s.saldoLimpo - c.custoAcerto);
+    dl = -c.custoAcerto;
+  } else {
+    return { ok: false, msg: `Saldo insuficiente para montar o ponto em ${c.nome} (${fmt(c.custoAcerto)}).` };
+  }
+
+  c.convencido = true;
+  s.credibilidade = Math.min(100, Number((s.credibilidade + 2).toFixed(1)));
+  s.statsBanca.gastosExpansao = r2(s.statsBanca.gastosExpansao + c.custoAcerto);
+  registrarMovimentoCaixa("expansao", `Novo ponto comercial convencido: ${c.nome} (${t.cidade})`, dv, dl);
+  return {
+    ok: true,
+    msg: `${c.dono} aceitou! ${c.nome} agora recebe apostas da Banca Forte (+${fmt(c.bonusVol)}/dia)!`,
+    comercio: c,
+    territorio: t
+  };
+}
+
 export function processarCalorEInvestigacoes(
   s: GameState,
   modoLote: boolean,
@@ -204,7 +246,23 @@ export function processarCalorEInvestigacoes(
 
     aut.status = getFaseInvestigacao(aut.investigacao).nome;
 
+    if (aut.investigacao < 60) {
+      aut.alerta80Disparado = false;
+    }
+
+    if (aut.investigacao >= 80 && aut.investigacao < 100 && !aut.alerta80Disparado) {
+      aut.alerta80Disparado = true;
+      alertas.push({
+        tipo: "police",
+        titulo: `🚨 Investigação em ${Math.round(aut.investigacao)}%: ${aut.nome}!`,
+        msg: `O inquérito em ${aut.eixoNome} passou de 80%! Negocie um presente ou esfrie o ponto agora antes da operação.`,
+        cutsceneId: `inv80_${aut.id}`,
+        autoridadeId: aut.id
+      });
+    }
+
     if (aut.investigacao >= 100) {
+      aut.alerta80Disparado = false;
       const alvo = [...ptsEixo].sort((a, b) => (b.calorLocal || 0) - (a.calorLocal || 0))[0];
       const multa = r2(Math.min(Math.max(800, s.caixaVivo * 0.18), 4500));
       if (s.caixaVivo >= multa) {

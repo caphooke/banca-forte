@@ -5,6 +5,7 @@ import {
   auditarApontador,
   calcularCustoPresente,
   contraAtacarRival,
+  convencerComercio,
   decidirApostaBaleia,
   esfriarPonto,
   getFaseInvestigacao,
@@ -19,6 +20,7 @@ import {
   buildAuditoriaCutscene,
   buildCampanhaEleicaoCutscene,
   buildContraAtaqueRivalCutscene,
+  buildConvencerComercioCutscene,
   buildCriseImprensaCutscene,
   buildDossieAutoridadeCutscene,
   buildNegociacaoAutoridadeCutscene
@@ -69,6 +71,19 @@ export function createSistemasUi(hooks: UiHooks) {
       engine.gerarDemandaTurno(true);
       engine.saveGame();
       hooks.renderTudo();
+    }
+  }
+
+  function convencerComercioUI(territorioId: string, comercioId: string): void {
+    const res = convencerComercio(engine.state, territorioId, comercioId, engine.registrarMovimentoCaixa);
+    audioManager.play(res.ok ? "cash" : "alert");
+    hooks.toast(res.msg);
+    if (res.ok && res.territorio && res.comercio) {
+      hooks.addFeed("log", "Novo Comércio Parceiro", res.msg);
+      engine.gerarDemandaTurno(true);
+      engine.saveGame();
+      hooks.renderTudo();
+      cutscenePlayer.playScript(buildConvencerComercioCutscene(res.territorio, res.comercio));
     }
   }
 
@@ -179,6 +194,22 @@ export function createSistemasUi(hooks: UiHooks) {
     if (!box) return;
     const s = engine.state;
     const parts: string[] = [];
+
+    if (s.nivelCampanha >= 2) {
+      const autsCriticas = (s.autoridades || []).filter(a => a.investigacao >= 80 && a.neutroTurnos === 0);
+      autsCriticas.forEach(a => {
+        parts.push(`
+          <div class="m3-special-banner m3-banner-error" style="cursor:pointer;" onclick="VE.switchTab('poder')">
+            <img src="${getUniqueAvatar(a.id)}" alt="${a.nome}" class="m3-avatar-sm" />
+            <div style="flex:1; min-width:200px;">
+              <strong>🚨 ALERTA POLICIAL: ${a.nome} EM ${Math.round(a.investigacao)}% DE INVESTIGAÇÃO!</strong>
+              <div class="m3-body-xs">Operação iminente em ${a.eixoNome}! Clique para negociar ou esfriar o ponto antes de 100%.</div>
+            </div>
+            <span class="m3-chip-solid" style="background:var(--md-error);">Agir Agora</span>
+          </div>
+        `);
+      });
+    }
 
     if (isFederalSabado(s)) {
       parts.push(`
@@ -504,6 +535,7 @@ export function createSistemasUi(hooks: UiHooks) {
     toggleVoiceUI,
     replayCutsceneUI,
     esfriarPontoUI,
+    convencerComercioUI,
     investigarAutoridadeUI,
     negociarAutoridadeUI,
     contraAtacarRivalUI,

@@ -6,6 +6,8 @@ import {
   buildCupulaAcaoCutscene,
   buildExpansaoTerritorioCutscene,
   buildFachadaCompradaCutscene,
+  buildIntromissaoTerritorioCutscene,
+  buildInvestigacao80Cutscene,
   buildUpgradePosCutscene
 } from "../data/actionCutscenes";
 import { ANIMAIS } from "../data/animais";
@@ -36,14 +38,23 @@ function queueCutscene(id: string): void {
   if (!pendingCutsceneQueue.includes(id)) pendingCutsceneQueue.push(id);
 }
 
+function playQueuedCutsceneById(id: string, onComplete: () => void): boolean {
+  if (id.startsWith("inv80_")) {
+    const autId = id.slice(6);
+    const aut = (engine.state.autoridades || []).find(a => a.id === autId);
+    if (!aut) return false;
+    cutscenePlayer.playScript(buildInvestigacao80Cutscene(aut), onComplete);
+    return true;
+  }
+  return cutscenePlayer.playById(id, engine.state, { onComplete });
+}
+
 function flushNextCutscene(): void {
   while (pendingCutsceneQueue.length > 0) {
     const id = pendingCutsceneQueue.shift()!;
-    const played = cutscenePlayer.playById(id, engine.state, {
-      onComplete: () => {
-        engine.saveGame();
-        flushNextCutscene();
-      }
+    const played = playQueuedCutsceneById(id, () => {
+      engine.saveGame();
+      flushNextCutscene();
     });
     if (played) {
       engine.saveGame();
@@ -148,6 +159,13 @@ export function comprarTerritorio(id: string): void {
   const s = engine.state;
   const t = s.territorios.find(x => x.id === id);
   if (!t || t.owned) return;
+  const reqCom = t.comunidadeMin || 0;
+  if (s.comunidade < reqCom) {
+    const entrada = t.comercios?.[0];
+    audioManager.play("alert");
+    toast(`Falta Comunidade! Precisa de ${reqCom}/100 (atual: ${Math.round(s.comunidade)}) para convencer ${entrada?.dono || "os comerciantes"} em ${t.cidade}.`);
+    return;
+  }
   let deltaVivo = 0;
   let deltaLimpo = 0;
   if (s.caixaVivo >= t.custo) {
@@ -163,6 +181,9 @@ export function comprarTerritorio(id: string): void {
 
   t.owned = true;
   t.dominioPct = t.rival ? 55 : 100;
+  if (t.comercios && t.comercios.length > 0) {
+    t.comercios[0].convencido = true;
+  }
   s.calor = Math.min(100, Number((s.calor + Math.round(t.calor * 0.55)).toFixed(1)));
   s.statsBanca.gastosExpansao = Number((s.statsBanca.gastosExpansao + t.custo).toFixed(2));
   engine.registrarMovimentoCaixa("expansao", `Abertura de ponto: ${t.nome} (${t.cidade})`, deltaVivo, deltaLimpo);
@@ -465,6 +486,20 @@ export function responderPedidoComunitario(escolha: "full" | "half" | "recusar")
     return false;
   }
 
+  const foraDoTerritorio = !s.territorios.some(t => t.owned && t.municipioId === p.municipioId);
+  const rivalAreaMap: Record<string, string> = {
+    saoleo: "Turco do Sinos",
+    novohamburgo: "Turco do Sinos",
+    sapucaia: "Turco do Sinos",
+    canoas: "Alemão da BR",
+    esteio: "Alemão da BR",
+    gravatai: "Dona Carmem",
+    alvorada: "Dona Carmem",
+    porto_alegre: "Comendador Silveira"
+  };
+  const rivalArea = rivalAreaMap[p.municipioId] || "Alemão da BR";
+  let perdaConselho = 0;
+
   if (escolha === "full") {
     if (!debitar(p.custo, `Apoio 100%: ${p.local} (${p.bairro})`)) {
       toast("Saldo insuficiente para bancar 100%.");
@@ -477,10 +512,16 @@ export function responderPedidoComunitario(escolha: "full" | "half" | "recusar")
     s.territorios.filter(t => t.municipioId === p.municipioId).forEach(t => {
       t.calorLocal = Math.max(5, Number(((t.calorLocal || t.calor) + p.recompensa.calor).toFixed(1)));
     });
+    if (foraDoTerritorio) {
+      perdaConselho = 10;
+      s.prestigioCupula = Math.max(0, Number((s.prestigioCupula - perdaConselho).toFixed(1)));
+      s.calor = Math.min(100, Number((s.calor + 8).toFixed(1)));
+      addFeed("cupula", "⚠️ Conselho de Bancas", `Ajudar fora do seu território (${p.municipio}) chamou atenção de ${rivalArea}! -${perdaConselho} Prestígio no Conselho e +8% Calor.`);
+    }
     s.pedidosResolvidos.unshift({ id: p.id, local: p.local, bairro: p.bairro, municipio: p.municipio, titulo: p.titulo, categoria: p.categoria, avatar: p.avatar, status: "Apoiado 100%", dia: s.dia });
     addFeed("social", p.badge, `Você bancou 100% do pedido em ${p.local} (${p.bairro})! (+${p.recompensa.comunidade} Comunidade).`);
     audioManager.play("cash");
-    toast(`Ajuda entregue em ${p.bairro}, ${p.municipio}!`);
+    toast(foraDoTerritorio ? `Ajuda entregue em ${p.bairro}, mas ${rivalArea} chiou no Conselho (-${perdaConselho} Prestígio)!` : `Ajuda entregue em ${p.bairro}, ${p.municipio}!`);
   } else if (escolha === "half") {
     const val = Math.round(p.custo * 0.5);
     if (!debitar(val, `Apoio parcial (50%): ${p.local} (${p.bairro})`)) {
@@ -494,10 +535,16 @@ export function responderPedidoComunitario(escolha: "full" | "half" | "recusar")
     s.credibilidade = Math.min(100, Number((s.credibilidade + gCred).toFixed(1)));
     s.calor = Math.max(0, Number((s.calor + gCal).toFixed(1)));
     s.bairrosProtegidos[p.municipioId] = Math.min(6, (s.bairrosProtegidos[p.municipioId] || 0) + 1);
+    if (foraDoTerritorio) {
+      perdaConselho = 5;
+      s.prestigioCupula = Math.max(0, Number((s.prestigioCupula - perdaConselho).toFixed(1)));
+      s.calor = Math.min(100, Number((s.calor + 4).toFixed(1)));
+      addFeed("cupula", "⚠️ Conselho de Bancas", `Apoio parcial fora do seu território (${p.municipio}) incomodou ${rivalArea} (-${perdaConselho} Prestígio no Conselho).`);
+    }
     s.pedidosResolvidos.unshift({ id: p.id, local: p.local, bairro: p.bairro, municipio: p.municipio, titulo: p.titulo, categoria: p.categoria, avatar: p.avatar, status: "Apoio Parcial", dia: s.dia });
     addFeed("social", p.badge, `Contribuição parcial entregue em ${p.local} (+${gCom} Comunidade).`);
     audioManager.play("click");
-    toast(`Contribuição parcial entregue em ${p.bairro}.`);
+    toast(foraDoTerritorio ? `Apoio entregue, mas ${rivalArea} reclamou no Conselho (-${perdaConselho} Prestígio)!` : `Contribuição parcial entregue em ${p.bairro}.`);
   } else {
     s.comunidade = Math.max(0, s.comunidade - 8);
     s.credibilidade = Math.max(10, Number((s.credibilidade - 4).toFixed(1)));
@@ -507,10 +554,14 @@ export function responderPedidoComunitario(escolha: "full" | "half" | "recusar")
     toast("Pedido recusado (-8 Comunidade).");
   }
 
+  const pedidoRef = p;
   s.pedidoComunitarioAtual = null;
   limparPinComunitarioMapa();
   engine.saveGame();
   renderTudo();
+  if (perdaConselho > 0) {
+    cutscenePlayer.playScript(buildIntromissaoTerritorioCutscene(pedidoRef, rivalArea, perdaConselho));
+  }
 }
 
 function buildWinnersTableHtml(ganhadores: GanhadorBilhete[], mostrarTurno: boolean): string {
@@ -819,6 +870,13 @@ export function executarExtracaoLote(qtdTurnos: number, rotulo: string): void {
   const res = engine.executarLote(qtdTurnos, rotulo);
   audioManager.play(res.lucroLiquido >= 0 ? "cash" : "loss");
   addFeed("log", `Fechamento ${rotulo}`, `${res.qtdTurnos} extrações contabilizadas no caixa (Dias ${res.diaInicio}–${res.diaFim}). Resultado: ${res.lucroLiquido >= 0 ? "+" : ""}${fmt(res.lucroLiquido)} (${res.margemPct.toFixed(1)}%).`);
+  if (engine.state.nivelCampanha >= 2) {
+    (engine.state.autoridades || []).forEach(aut => {
+      if (aut.investigacao >= 80 && aut.neutroTurnos === 0) {
+        queueCutscene(`inv80_${aut.id}`);
+      }
+    });
+  }
 
   if (res.levelUp.subiu && res.levelUp.info) {
     addFeed("cupula", `⬆️ ${res.levelUp.info.titulo}`, `Novos sistemas desbloqueados: ${res.levelUp.info.desbloqueia.join(" • ")}!`, () => switchTab("poder"));
@@ -905,13 +963,11 @@ export function fecharModalExtracao(skipAutoMap = false): void {
     const goMapAfter = !skipAutoMap && pendingCommunityAutoMap && !!engine.state.pedidoComunitarioAtual;
     if (goMapAfter) pendingCommunityAutoMap = false;
     const nextId = pendingCutsceneQueue.shift()!;
-    const played = cutscenePlayer.playById(nextId, engine.state, {
-      onComplete: () => {
-        engine.saveGame();
-        if (pendingCutsceneQueue.length > 0) flushNextCutscene();
-        else if (goMapAfter && engine.state.pedidoComunitarioAtual) {
-          abrirPedidoComunitarioAnimado(false);
-        }
+    const played = playQueuedCutsceneById(nextId, () => {
+      engine.saveGame();
+      if (pendingCutsceneQueue.length > 0) flushNextCutscene();
+      else if (goMapAfter && engine.state.pedidoComunitarioAtual) {
+        abrirPedidoComunitarioAnimado(false);
       }
     });
     if (played) {

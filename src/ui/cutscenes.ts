@@ -171,11 +171,14 @@ class CutscenePlayer {
     const custoParcial = Math.round(pedido.custo * 0.5);
     const podeFull = state.caixaVivo >= pedido.custo || state.saldoLimpo >= pedido.custo;
     const podeParcial = state.caixaVivo >= custoParcial || state.saldoLimpo >= custoParcial;
+    const foraDoTerritorio = !state.territorios.some(t => t.owned && t.municipioId === pedido.municipioId);
 
     const actions: CutsceneAction[] = [
       {
         label: `Bancar 100% (${fmtMoney(pedido.custo)})`,
-        sub: `+${pedido.recompensa.comunidade} Comun. • +${pedido.recompensa.credibilidade} Cred. • ${pedido.recompensa.calor}% Calor`,
+        sub: foraDoTerritorio
+          ? `+${pedido.recompensa.comunidade} Comun. • ⚠️ Fora do território: Rival alerta & -10 Conselho`
+          : `+${pedido.recompensa.comunidade} Comun. • +${pedido.recompensa.credibilidade} Cred. • ${pedido.recompensa.calor}% Calor`,
         tone: "success",
         disabled: !podeFull,
         onClick: () => {
@@ -185,7 +188,9 @@ class CutscenePlayer {
       },
       {
         label: `Contribuir 50% (${fmtMoney(custoParcial)})`,
-        sub: `+${Math.round(pedido.recompensa.comunidade * 0.55)} Comun. • +${Math.round(pedido.recompensa.credibilidade * 0.5)} Cred.`,
+        sub: foraDoTerritorio
+          ? `+${Math.round(pedido.recompensa.comunidade * 0.55)} Comun. • ⚠️ Fora do território: Rival alerta & -5 Conselho`
+          : `+${Math.round(pedido.recompensa.comunidade * 0.55)} Comun. • +${Math.round(pedido.recompensa.credibilidade * 0.5)} Cred.`,
         tone: "primary",
         disabled: !podeParcial,
         onClick: () => {
@@ -215,7 +220,9 @@ class CutscenePlayer {
 
     const script: CutsceneScript = {
       id: `community_${pedido.id}`,
-      chapterTag: `PEDIDO DE AJUDA • ${pedido.badge}`,
+      chapterTag: foraDoTerritorio
+        ? `⚠️ FORA DO TERRITÓRIO (${pedido.municipio.toUpperCase()}) • ${pedido.badge}`
+        : `PEDIDO DE AJUDA • ${pedido.badge}`,
       title: pedido.titulo,
       frames: [
         {

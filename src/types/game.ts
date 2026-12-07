@@ -17,6 +17,19 @@ export interface EventoDemanda {
 
 export type EixoMapa = "sinos" | "canoas" | "poa";
 export type EixoPolicial = "sinos" | "canoas" | "gravatai" | "poa";
+export type TipoComercio = "lancheria" | "padaria" | "minimercado" | "bar" | "ferragem" | "barbearia";
+
+export interface ComercioPonto {
+  id: string;
+  nome: string;
+  tipo: TipoComercio;
+  icone: string;
+  dono: string;
+  comunidadeMin: number;
+  custoAcerto: number;
+  bonusVol: number;
+  convencido: boolean;
+}
 
 export interface Territorio {
   id: string;
@@ -34,6 +47,8 @@ export interface Territorio {
   calor: number;
   pos: boolean;
   eixo: EixoMapa;
+  comunidadeMin: number;
+  comercios: ComercioPonto[];
   // Campos dinâmicos (Níveis 2–4)
   eixoPolicial?: EixoPolicial;
   calorLocal?: number;
@@ -177,6 +192,7 @@ export interface Autoridade {
   neutroTurnos: number;
   vezesPago: number;
   status: string;
+  alerta80Disparado?: boolean;
 }
 
 export interface PresenteAutoridade {
@@ -285,6 +301,7 @@ export interface AlertaJogo {
   titulo: string;
   msg: string;
   cutsceneId?: string;
+  autoridadeId?: string;
 }
 
 export interface ExtracaoHistoricoItem {

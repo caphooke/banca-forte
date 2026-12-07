@@ -98,53 +98,6 @@
 
   <div class="m3-shell">
     <main class="m3-workspace">
-      <!-- MATERIAL 3 NAVIGATION BAR -->
-      <nav class="m3-nav-bar" aria-label="Seções do jogo">
-        <div class="m3-nav-pills">
-          <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
-            <span class="material-symbols-rounded">pets</span>
-            <span>Cartela &amp; Descarga</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="mapa" onclick="VE.switchTab('mapa', this)">
-            <span class="material-symbols-rounded">map</span>
-            <span>Mapa da RMPA</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="equipe" onclick="VE.switchTab('equipe', this)">
-            <span class="material-symbols-rounded">groups</span>
-            <span>Equipe &amp; Apontadores</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="estatisticas" onclick="VE.switchTab('estatisticas', this)">
-            <span class="material-symbols-rounded">analytics</span>
-            <span>Estatísticas da Banca</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="poder" onclick="VE.switchTab('poder', this)">
-            <span class="material-symbols-rounded">shield</span>
-            <span>Poder &amp; Polícia</span>
-            <span class="m3-nav-lvl-pill" id="nav-level-badge">N1</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="cupula" onclick="VE.switchTab('cupula', this)">
-            <span class="material-symbols-rounded">workspace_premium</span>
-            <span>Mesa da Cúpula</span>
-          </button>
-          <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
-            <span class="material-symbols-rounded">storefront</span>
-            <span>Fachadas &amp; Comunidade</span>
-          </button>
-        </div>
-
-        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-          <button class="m3-btn-tonal-sm" id="btn-toggle-sidebar-nav" onclick="VE.toggleSidebar()" title="Mostrar / Recolher Rádio, Sonhos & Rua">
-            <span class="material-symbols-rounded" id="sidebar-toggle-icon">dock_to_left</span>
-            <span class="m3-nav-radio-lbl">Rádio</span>
-            <span class="m3-badge-count" id="feed-count-mini">0</span>
-          </button>
-          <button class="m3-text-btn-danger" onclick="VE.confirmarReset()" title="Reiniciar campanha do Dia 1">
-            <span class="material-symbols-rounded">restart_alt</span>
-            <span>Reiniciar</span>
-          </button>
-        </div>
-      </nav>
-
       <div class="m3-view-container">
         <!-- VIEW 1: CARTELA DOS 25 BICHOS & MESA DE DESCARGA -->
         <section id="view-mesa" class="view active">
@@ -480,6 +433,60 @@
         </div>
       </div>
       <div class="m3-feed-list" id="feed-list"></div>
+    </aside>
+
+    <!-- MENU LATERAL À DIREITA (SUBSTITUI AS ABAS HORIZONTAIS) -->
+    <aside class="m3-right-nav" aria-label="Menu lateral do jogo">
+      <div class="m3-right-nav-head">
+        <span class="material-symbols-rounded">menu_book</span>
+        <span>MENU DA BANCA</span>
+      </div>
+
+      <nav class="m3-right-nav-list">
+        <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
+          <span class="material-symbols-rounded">pets</span>
+          <span>Cartela &amp; Descarga</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="mapa" onclick="VE.switchTab('mapa', this)">
+          <span class="material-symbols-rounded">map</span>
+          <span>Mapa &amp; Comércios</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="equipe" onclick="VE.switchTab('equipe', this)">
+          <span class="material-symbols-rounded">groups</span>
+          <span>Equipe &amp; Apontadores</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="estatisticas" onclick="VE.switchTab('estatisticas', this)">
+          <span class="material-symbols-rounded">analytics</span>
+          <span>Estatísticas</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="poder" onclick="VE.switchTab('poder', this)">
+          <span class="material-symbols-rounded">shield</span>
+          <span>Poder &amp; Polícia</span>
+          <span class="m3-nav-lvl-pill" id="nav-level-badge">N1</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="cupula" onclick="VE.switchTab('cupula', this)">
+          <span class="material-symbols-rounded">workspace_premium</span>
+          <span>Conselho / Cúpula</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
+          <span class="material-symbols-rounded">storefront</span>
+          <span>Fachadas &amp; Social</span>
+        </button>
+      </nav>
+
+      <div class="m3-right-nav-footer">
+        <button class="m3-btn-tonal-sm m3-right-footer-btn" id="btn-toggle-sidebar-nav" onclick="VE.toggleSidebar()" title="Mostrar / Recolher Rádio, Sonhos & Rua">
+          <span style="display:flex; align-items:center; gap:6px;">
+            <span class="material-symbols-rounded" id="sidebar-toggle-icon">dock_to_left</span>
+            <span>Rádio &amp; Rua</span>
+          </span>
+          <span class="m3-badge-count" id="feed-count-mini">0</span>
+        </button>
+        <button class="m3-text-btn-danger m3-right-footer-btn" onclick="VE.confirmarReset()" title="Reiniciar campanha do Dia 1">
+          <span class="material-symbols-rounded">restart_alt</span>
+          <span>Reiniciar Jogo</span>
+        </button>
+      </div>
     </aside>
   </div>
 

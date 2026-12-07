@@ -199,14 +199,22 @@ export class GameEngine {
 
     merged.territorios = TERRITORIOS_INIT.map(def => {
       const saved = (parsed.territorios || []).find(t => t.id === def.id);
-      return saved
-        ? Object.assign(clone(def), saved, {
-            lat: def.lat,
-            lng: def.lng,
-            bairro: def.bairro,
-            municipioId: def.municipioId
-          })
-        : clone(def);
+      if (!saved) return clone(def);
+      const mergedComercios = def.comercios.map((cDef, idx) => {
+        const savedC = (saved.comercios || []).find(sc => sc.id === cDef.id);
+        return {
+          ...clone(cDef),
+          convencido: savedC ? Boolean(savedC.convencido) : (Boolean(saved.owned) && idx === 0)
+        };
+      });
+      return Object.assign(clone(def), saved, {
+        lat: def.lat,
+        lng: def.lng,
+        bairro: def.bairro,
+        municipioId: def.municipioId,
+        comunidadeMin: def.comunidadeMin,
+        comercios: mergedComercios
+      });
     });
 
     merged.staff = (merged.staff || []).map(st => {
@@ -404,7 +412,10 @@ export class GameEngine {
     const cambistas = s.staff.filter(st => st.cargo === "Cambista");
     if (cambistas.length === 0) return [];
 
-    const volPontos = pontosAtivos.map(t => ({ t, vol: t.baseVol * (t.pos ? 1.28 : 1) }));
+    const volPontos = pontosAtivos.map(t => {
+      const extraCom = (t.comercios || []).reduce((s2, c) => s2 + (c.convencido ? c.bonusVol : 0), 0);
+      return { t, vol: (t.baseVol + extraCom) * (t.pos ? 1.28 : 1) };
+    });
     const volTotalPontos = volPontos.reduce((acc, x) => acc + x.vol, 0) || 1;
 
     const mapaPesos = new Map<string, number>();
@@ -467,7 +478,8 @@ export class GameEngine {
       120,
       pontosAtivos.reduce((acc, t) => {
         if ((t.interditadoTurnos || 0) > 0 || (t.esfriandoTurnos || 0) > 0) return acc;
-        let v = (t.baseVol / 3) * (t.pos ? 1.28 : 1);
+        const extraCom = (t.comercios || []).reduce((s2, c) => s2 + (c.convencido ? c.bonusVol : 0), 0);
+        let v = ((t.baseVol + extraCom) / 3) * (t.pos ? 1.28 : 1);
         if (s.nivelCampanha >= 3 && t.rival && !t.rivalExpulso) {
           v *= Math.max(0.25, (t.dominioPct || 55) / 100);
         }

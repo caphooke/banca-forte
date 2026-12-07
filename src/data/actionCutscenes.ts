@@ -2,9 +2,11 @@ import type {
   ApostaBaleia,
   Autoridade,
   CandidatoEleicao,
+  ComercioPonto,
   CriseImprensa,
   CutsceneScript,
   Fachada,
+  PedidoComunidade,
   PresenteAutoridade,
   StaffMember,
   Territorio
@@ -591,6 +593,110 @@ export function buildCupulaAcaoCutscene(tipo: "fundo" | "arbitragem"): CutsceneS
         voicePitch: 0.8,
         voiceRate: 0.96,
         tags: ["#MesaDaCupula", "#PracaXV", "#BancaForte"]
+      }
+    ]
+  };
+}
+
+/**
+ * 14. Cutscene Automática: Alerta Crítico quando Investigação passa de 80%
+ */
+export function buildInvestigacao80Cutscene(aut: Autoridade): CutsceneScript {
+  const fem = isFemaleName(aut.nome);
+  const pct = Math.round(aut.investigacao);
+  return {
+    id: `inv80_${aut.id}`,
+    chapterTag: `ALERTA VERMELHO • INQUÉRITO EM ${pct}%`,
+    title: "Operação Quase na Rua!",
+    frames: [
+      {
+        speaker: aut.nome,
+        role: `${aut.cargo} • ${aut.eixoNome}`,
+        avatar: getUniqueAvatar(aut.id, fem ? "f" : "m"),
+        location: `Sala de Inteligência • ${aut.eixoNome}`,
+        text: `o inquérito contra a Banca Forte bateu ${pct}% em ${aut.eixoNome}.. já temos escuta e mapa de calor prontos.\nfalta só 1 assinatura pro mandado baixar nos teus pontos e recolher o caixa.`,
+        mood: "danger",
+        sfx: "siren",
+        cameraMotion: "shake",
+        voiceGender: fem ? "f" : "m",
+        voicePitch: fem ? 1.07 : 0.84,
+        voiceRate: 1.04,
+        tags: ["#Alerta80", "#Inquerito", "#BancaForte"]
+      },
+      {
+        speaker: "Juca Malote",
+        role: "Olheiro da BR-116",
+        avatar: getUniqueAvatar("Juca Malote"),
+        location: `Aviso Urgente • ${aut.eixoNome}`,
+        text: `bah, patrão, corre pra aba Poder & Polícia antes de bater 100%!\nou tu acerta o presente certo com ${aut.nome}, ou manda esfriar os pontos de ${aut.eixoNome} hoje mesmo.`,
+        mood: "police",
+        sfx: "tension",
+        cameraMotion: "dramatic",
+        voiceGender: "m",
+        voicePitch: 1.05,
+        voiceRate: 1.07,
+        tags: ["#Urgente", "#BR116", "#RMPA"]
+      }
+    ]
+  };
+}
+
+/**
+ * 15. Cutscene: Convencer Comércio Local (Padaria / Lancheria / Mini Mercado) a abrir ponto
+ */
+export function buildConvencerComercioCutscene(t: Territorio, c: ComercioPonto): CutsceneScript {
+  const cityTag = "#" + t.cidade.replace(/[^A-Za-zÀ-ÿ0-9]/g, "");
+  return {
+    id: `act_comercio_${c.id}`,
+    chapterTag: `COMÉRCIO PARCEIRO • ${t.cidade.toUpperCase()}`,
+    title: `${c.nome} Fechou com a Banca!`,
+    frames: [
+      {
+        speaker: "Seu Antônio (Sócio)",
+        role: "Expansão de Rua • Banca Forte",
+        avatar: getUniqueAvatar("Seu Antônio (Sócio)"),
+        location: `${c.nome} • Bairro ${t.bairro}, ${t.cidade}`,
+        text: `bah, o respeito que tu construiu na comunidade abriu a porta: ${c.dono} topou botar o bloquinho da Banca Forte no balcão de ${c.nome}.\nmais ${fmtR(c.bonusVol)} de movimento por dia em ${t.cidade}.. negócio de confiança.`,
+        mood: "gold",
+        sfx: "cash",
+        cameraMotion: "zoomIn",
+        voiceGender: "m",
+        voicePitch: 0.86,
+        voiceRate: 1.0,
+        tags: ["#BancaForte", "#ComercioLocal", cityTag]
+      }
+    ]
+  };
+}
+
+/**
+ * 16. Cutscene: Pedido de Ajuda FORA do seu território -> Rival alerta + Perda no Conselho de Bancas
+ */
+export function buildIntromissaoTerritorioCutscene(
+  pedido: PedidoComunidade,
+  rivalNome: string,
+  perdaConselho: number
+): CutsceneScript {
+  const rivalFem = isFemaleName(rivalNome);
+  const cityTag = "#" + pedido.municipio.replace(/[^A-Za-zÀ-ÿ0-9]/g, "");
+  return {
+    id: `act_intromissao_${pedido.id}`,
+    chapterTag: `CONSELHO DE BANCAS • ÁREA DE CONCORRENTE`,
+    title: `${rivalNome} Chiou no Conselho!`,
+    frames: [
+      {
+        speaker: rivalNome,
+        role: `Banca Concorrente • ${pedido.municipio}`,
+        avatar: getUniqueAvatar(rivalNome, rivalFem ? "f" : "m"),
+        location: `Território de ${pedido.municipio} • Bairro ${pedido.bairro}`,
+        text: `bah, que história é essa da Banca Forte bancando ação social em ${pedido.bairro} se tu nem tem ponto em ${pedido.municipio}?\njá levei a queixa pro Conselho de Bancas.. tu perdeu ${perdaConselho} pontos na Cúpula e chamou minha atenção na rua.`,
+        mood: "rival",
+        sfx: "tension",
+        cameraMotion: "shake",
+        voiceGender: rivalFem ? "f" : "m",
+        voicePitch: rivalFem ? 1.04 : 0.84,
+        voiceRate: 1.03,
+        tags: ["#ConselhoDeBancas", "#Concorrente", cityTag]
       }
     ]
   };

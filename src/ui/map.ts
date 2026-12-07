@@ -327,6 +327,7 @@ export function renderInspectorMapa(): void {
     const custoParcial = Math.round((p.custo || 0) * 0.5);
     const podeFull = s.caixaVivo >= p.custo || s.saldoLimpo >= p.custo;
     const podeParcial = s.caixaVivo >= custoParcial || s.saldoLimpo >= custoParcial;
+    const foraDoTerritorio = !s.territorios.some(t => t.owned && t.municipioId === p.municipioId);
 
     insp.innerHTML = `
       <div class="m3-comm-inspector">
@@ -360,6 +361,13 @@ export function renderInspectorMapa(): void {
         ${p.tags && p.tags.length > 0 ? `
           <div style="display:flex; flex-wrap:wrap; gap:5px;">
             ${p.tags.slice(0, 5).map(tag => `<span class="m3-chip-tonal" style="font-family:'Roboto Mono',monospace; font-size:0.68rem;">${tag}</span>`).join("")}
+          </div>
+        ` : ""}
+
+        ${isPending && foraDoTerritorio ? `
+          <div class="m3-warning-box" style="font-size:0.74rem;">
+            <span class="material-symbols-rounded">warning</span>
+            <span><strong>FORA DO SEU TERRITÓRIO (${p.municipio}):</strong> Ajudar aqui gera pontos na Comunidade, mas chama atenção do concorrente e tira <strong>-10</strong> (ou -5) pontos no <strong>Conselho de Bancas</strong>!</span>
           </div>
         ` : ""}
 
@@ -412,8 +420,13 @@ export function renderInspectorMapa(): void {
   if (!sel) return;
 
   const cambistasPonto = s.staff.filter(st => st.cargo === "Cambista" && st.pontoId === sel.id);
-  const podeComprar = s.caixaVivo >= sel.custo || s.saldoLimpo >= sel.custo;
+  const podeDinheiro = s.caixaVivo >= sel.custo || s.saldoLimpo >= sel.custo;
+  const reqCom = sel.comunidadeMin || 0;
+  const podeComunidade = s.comunidade >= reqCom;
+  const podeComprar = podeDinheiro && podeComunidade;
   const custoPos = 2200 * sel.tier;
+  const comercios = sel.comercios || [];
+  const bonusVolComercios = comercios.reduce((acc, c) => acc + (c.convencido ? c.bonusVol : 0), 0);
 
   const pendingBanner = s.pedidoComunitarioAtual ? `
     <div class="m3-alert-card" onclick="VE.abrirPedidoComunitarioNoMapa(false)">
@@ -427,6 +440,19 @@ export function renderInspectorMapa(): void {
   ` : "";
 
   if (!sel.owned) {
+    const entradaCom = comercios[0];
+    const previewComerciosHtml = comercios.map((c, idx) => `
+      <div class="m3-mini-stat" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+          <span class="material-symbols-rounded" style="font-size:18px;">${c.icone}</span>
+          <div style="min-width:0;">
+            <strong style="font-size:0.74rem; display:block;">${c.nome}</strong>
+            <span style="font-size:0.65rem;">Dono: ${c.dono} • Comun. ≥ ${c.comunidadeMin}${idx > 0 ? ` • +${fmt(c.bonusVol)}/dia` : " • Ponto Inicial"}</span>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
     insp.innerHTML = `
       ${pendingBanner}
       <div class="m3-insp-header">
@@ -442,13 +468,24 @@ export function renderInspectorMapa(): void {
       ` : ""}
       <div class="m3-kpi-pair">
         <div class="m3-mini-stat"><span>Movimento / Dia</span><strong class="tone-green">${fmt(sel.baseVol)}</strong></div>
-        <div class="m3-mini-stat"><span>Calor Base</span><strong class="tone-amber">+${sel.calor}%</strong></div>
+        <div class="m3-mini-stat">
+          <span>Comunidade Exigida</span>
+          <strong class="${podeComunidade ? "tone-green" : "tone-red"}">${Math.round(s.comunidade)} / ${reqCom}</strong>
+        </div>
       </div>
+      <div class="m3-section-sub">🏪 Comércios Locais para Convencer (${comercios.length})</div>
+      <div class="m3-stack-sm">${previewComerciosHtml}</div>
+      ${!podeComunidade ? `
+        <div class="m3-warning-box" style="font-size:0.73rem;">
+          <span class="material-symbols-rounded">groups</span>
+          <span>Você precisa de <strong>${reqCom} pontos de Comunidade</strong> para convencer <strong>${entradaCom?.dono || "os comerciantes"}</strong> (${entradaCom?.nome || sel.cidade}) a abrir o ponto!</span>
+        </div>
+      ` : ""}
       <button class="m3-btn-filled" ${podeComprar ? "" : "disabled"} onclick="VE.comprarTerritorio('${sel.id}')">
-        <span>${sel.rival ? "Tomar Ponto / Concorrência" : "Abrir Ponto na Região"}</span>
+        <span>${!podeComunidade ? `Falta Comunidade (${Math.round(s.comunidade)}/${reqCom})` : sel.rival ? "Convencer Comércio & Disputar" : `Convencer ${entradaCom?.nome || "Comércio"}`}</span>
         <strong>${fmt(sel.custo)}</strong>
       </button>
-      <div class="m3-body-xs m3-muted">Aceita pagamento via Caixa Vivo ou Saldo Limpo (PJ).</div>
+      <div class="m3-body-xs m3-muted">Exige apoio da comunidade + acerto via Caixa Vivo ou Saldo Limpo (PJ).</div>
     `;
     return;
   }
@@ -493,12 +530,32 @@ export function renderInspectorMapa(): void {
     </div>
   ` : "";
 
+  const comerciosOwnedHtml = comercios.map(c => {
+    const okCom = s.comunidade >= c.comunidadeMin;
+    const okGrana = s.caixaVivo >= c.custoAcerto || s.saldoLimpo >= c.custoAcerto;
+    return `
+      <div class="m3-mini-stat" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">
+          <span class="material-symbols-rounded" style="font-size:18px;">${c.icone}</span>
+          <div style="min-width:0;">
+            <strong style="font-size:0.74rem; display:block;">${c.nome}</strong>
+            <span style="font-size:0.65rem;">Dono: ${c.dono}${c.bonusVol > 0 ? ` • +${fmt(c.bonusVol)}/dia` : " • Sede"} • Comun. ≥ ${c.comunidadeMin}</span>
+          </div>
+        </div>
+        ${c.convencido
+          ? `<span class="m3-chip-tonal tone-bg-green" style="font-size:0.65rem;">Ativo ✓</span>`
+          : `<button class="m3-btn-tonal-sm" style="padding:4px 8px; font-size:0.68rem;" ${okCom && okGrana ? "" : "disabled"} onclick="VE.convencerComercioUI('${sel.id}','${c.id}')">${okCom ? `Convencer (${fmt(c.custoAcerto)})` : `Comun. ${Math.round(s.comunidade)}/${c.comunidadeMin}`}</button>`
+        }
+      </div>
+    `;
+  }).join("");
+
   insp.innerHTML = `
     ${pendingBanner}
     <div class="m3-insp-header">
       <span class="m3-chip-tonal tone-bg-green">Ponto Ativo • Tier ${sel.tier}</span>
       <h3 class="m3-title-md">${sel.nome}</h3>
-      <div class="m3-body-xs m3-muted">${sel.cidade} • Bairro ${sel.bairro}</div>
+      <div class="m3-body-xs m3-muted">${sel.cidade} • Bairro ${sel.bairro} • Mov.: ${fmt(sel.baseVol + bonusVolComercios)}/dia</div>
     </div>
     ${statusExtra}
     <div class="m3-kpi-pair">
@@ -512,6 +569,8 @@ export function renderInspectorMapa(): void {
       </div>
     </div>
     ${rivalBox}
+    <div class="m3-section-sub">🏪 Comércios Parceiros no Bairro (${comercios.filter(c => c.convencido).length}/${comercios.length})</div>
+    <div class="m3-stack-sm">${comerciosOwnedHtml}</div>
     <div class="m3-section-sub">Apontadores no Ponto (${cambistasPonto.length})</div>
     <div class="m3-stack-sm">${staffHtml}</div>
     <div class="m3-mini-stat">
