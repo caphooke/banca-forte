@@ -82,6 +82,7 @@ class CutscenePlayer {
         const frame = this.activeScript.frames[this.frameIdx];
         if (frame) {
           audioManager.narrate(frame.text, {
+            clipId: `${this.activeScript.id}_${this.frameIdx}`,
             gender: frame.voiceGender,
             pitch: frame.voicePitch,
             rate: frame.voiceRate
@@ -259,6 +260,7 @@ class CutscenePlayer {
     chapterEl.innerText = script.chapterTag;
     titleEl.innerText = script.title;
     this.syncVoiceButton();
+    audioManager.startCutsceneAmbience(script.frames[0]?.mood);
 
     gsap.killTweensOf(el.querySelectorAll(".cs-bar-top, .cs-bar-bottom, .cs-stage"));
     gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
@@ -339,6 +341,7 @@ class CutscenePlayer {
     }
     this.syncVoiceButton();
     audioManager.narrate(resolvedText, {
+      clipId: `${this.activeScript.id}_${this.frameIdx}`,
       gender: frame.voiceGender,
       pitch: frame.voicePitch,
       rate: frame.voiceRate
@@ -409,6 +412,7 @@ class CutscenePlayer {
   public close(): void {
     this.stopTyping();
     audioManager.stopNarration();
+    audioManager.stopCutsceneAmbience();
     if (this.activeTimeline) {
       this.activeTimeline.kill();
       this.activeTimeline = null;
