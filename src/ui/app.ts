@@ -14,10 +14,23 @@ import { ANIMAIS } from "../data/animais";
 import { PEDIDOS_COMUNIDADE } from "../data/comunidade";
 import { MEMBROS_CUPULA } from "../data/equipe_fachadas";
 import type { ExtracaoHistoricoItem, GanhadorBilhete, ResumoApontadorTurno, RpgSkillKey } from "../types/game";
+import {
+  ensureUserDocument,
+  getCurrentUser,
+  isFirebaseReady,
+  isMasterAdminUser,
+  loadCloudSave,
+  logoutUser,
+  scheduleCloudSync,
+  subscribeAuth,
+  translateFirebaseError
+} from "../firebase/authService";
+import { closeAuthOverlay, openAuthOverlay, showAccountBlockedOverlay } from "./authModal";
 import { animateDrawReveal, cutscenePlayer } from "./cutscenes";
 import { getUniqueAvatar } from "./avatarStudio";
 import { rpgDice } from "./diceRoller";
 import { isIntroVideoOpen, playIntroVideo } from "./introVideo";
+import { refreshMasterAdminData, renderMasterAdminView } from "./masterAdmin";
 import {
   atualizarTemaMapa,
   focarPedidoNoMapa,
@@ -47,7 +60,8 @@ const TAB_LABELS: Record<string, string> = {
   poder: "Poder & Polícia",
   cupula: "Conselho / Cúpula",
   gestao: "Fachadas & Social",
-  perfil: "Perfil & Skills"
+  perfil: "Perfil & Skills",
+  admin: "Painel Mestre"
 };
 
 export function openSaasMenu(): void {
@@ -147,6 +161,11 @@ export function addFeed(tipo: string, tag: string, texto: string, onClickFn?: ()
 }
 
 export function switchTab(tabId: string, btn?: HTMLElement | null): void {
+  if (tabId === "admin" && !isMasterAdminUser()) {
+    toast("Acesso restrito ao Administrador Mestre.");
+    tabId = "mesa";
+    btn = null;
+  }
   document.querySelectorAll(".nav-pill-btn").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const targetBtn = btn || document.querySelector<HTMLElement>(`.nav-pill-btn[data-tab="${tabId}"]`);
@@ -159,6 +178,7 @@ export function switchTab(tabId: string, btn?: HTMLElement | null): void {
   if (tabId === "estatisticas") renderEstatisticas();
   if (tabId === "poder") sistemasUi.renderPoderView();
   if (tabId === "perfil") renderPerfilView(renderTudo, toast);
+  if (tabId === "admin") void refreshMasterAdminData(toast);
 }
 
 export function applyTheme(theme: "light" | "dark"): void {
@@ -1496,6 +1516,39 @@ export function renderTudo(): void {
   renderPerfilView(renderTudo, toast);
 }
 
+export async function sairConta(): Promise<void> {
+  if (!confirm("Deseja sair da sua conta agora?")) return;
+  try {
+    await logoutUser();
+    updateAccountMenuUI();
+    switchTab("mesa");
+    openAuthOverlay("Você saiu da conta com segurança.");
+  } catch (err) {
+    toast(translateFirebaseError(err));
+  }
+}
+
+function updateAccountMenuUI(): void {
+  const user = getCurrentUser();
+  const isAdmin = isMasterAdminUser(user);
+  const chip = document.getElementById("saas-account-chip");
+  const avatar = document.getElementById("saas-account-avatar") as HTMLImageElement | null;
+  const nameEl = document.getElementById("saas-account-name");
+  const emailEl = document.getElementById("saas-account-email");
+  const adminBtn = document.getElementById("nav-btn-admin");
+  const logoutBtn = document.getElementById("btn-saas-logout");
+
+  if (chip) chip.style.display = user ? "flex" : "none";
+  if (logoutBtn) logoutBtn.style.display = user ? "inline-flex" : "none";
+  if (adminBtn) adminBtn.style.display = isAdmin ? "inline-flex" : "none";
+
+  if (user) {
+    if (avatar) avatar.src = user.photoURL || engine.state.perfil?.avatar || "/avatars/avatar_bicheiro.png";
+    if (nameEl) nameEl.innerText = (isAdmin ? "👑 " : "") + (user.displayName || engine.state.perfil?.nome || "Jogador");
+    if (emailEl) emailEl.innerText = user.email || "";
+  }
+}
+
 export function confirmarReset(): void {
   if (confirm("Deseja reiniciar a campanha do Dia 1 e montar um novo personagem RPG?")) {
     engine.resetGame();
@@ -1577,9 +1630,14 @@ export function bootstrapApp(): Record<string, unknown> {
   };
   window.addEventListener("pointerdown", unlockAudioOnce);
 
-  // Ao abrir o jogo, toca o vídeo de abertura em tela cheia e em seguida libera o perfil RPG / cutscene
-  const afterIntroVideo = () => {
-    if (!loaded || !engine.state.perfil?.criado) {
+  // Conecta sincronização automática na nuvem (Firestore) sempre que o estado for salvo
+  engine.onSaveListener = (st) => {
+    scheduleCloudSync(st);
+  };
+
+  // Ao abrir o jogo, toca o vídeo de abertura em tela cheia e em seguida libera Login (Firebase) -> Perfil RPG / Jogo
+  const launchCampaignEntry = (hasSavedCampaign: boolean) => {
+    if (!hasSavedCampaign || !engine.state.perfil?.criado) {
       setTimeout(() => {
         openProfileSetupModal(() => {
           const cidade = engine.state.territorios.find(t => t.id === engine.state.perfil.territorioInicialId)?.cidade || "Sapucaia do Sul";
@@ -1599,7 +1657,70 @@ export function bootstrapApp(): Record<string, unknown> {
     }
   };
 
-  playIntroVideo(afterIntroVideo);
+  const startAuthFlow = () => {
+    if (!isFirebaseReady()) {
+      openAuthOverlay();
+      return;
+    }
+
+    let lastHandledUid: string | null = null;
+    subscribeAuth(async (user) => {
+      updateAccountMenuUI();
+      if (!user) {
+        lastHandledUid = null;
+        openAuthOverlay();
+        return;
+      }
+      if (lastHandledUid === user.uid) return;
+      lastHandledUid = user.uid;
+
+      try {
+        engine.setUserStorageScope(user.uid);
+        const loadedLocal = engine.loadGame();
+        const profile = await ensureUserDocument(user, engine.state);
+        updateAccountMenuUI();
+
+        if (profile.status !== "active" && !isMasterAdminUser(user)) {
+          showAccountBlockedOverlay(profile);
+          return;
+        }
+
+        closeAuthOverlay();
+
+        // Verifica se o Administrador Mestre disparou reset remoto desta conta
+        const nonceKey = `ve_reset_nonce_${user.uid}`;
+        const localNonce = Number(localStorage.getItem(nonceKey) || "0");
+        const remoteNonce = Number(profile.forceResetNonce || 0);
+        let hasCampaign = loadedLocal;
+
+        if (remoteNonce > localNonce) {
+          localStorage.setItem(nonceKey, String(remoteNonce));
+          engine.resetGame();
+          hasCampaign = false;
+          toast("Sua campanha foi reiniciada pela administração.");
+        } else {
+          const cloudSave = await loadCloudSave(user);
+          if (cloudSave && engine.importState(cloudSave)) {
+            hasCampaign = true;
+          } else if (!loadedLocal) {
+            engine.resetGame();
+            hasCampaign = false;
+          }
+        }
+
+        renderTudo();
+        if (isMasterAdminUser(user)) {
+          renderMasterAdminView(toast);
+        }
+        launchCampaignEntry(hasCampaign);
+      } catch (err) {
+        lastHandledUid = null;
+        openAuthOverlay(translateFirebaseError(err));
+      }
+    });
+  };
+
+  playIntroVideo(startAuthFlow);
 
   return {
     get state() { return engine.state; },
@@ -1615,6 +1736,8 @@ export function bootstrapApp(): Record<string, unknown> {
     trocarAvatarPerfil,
     abrirCriacaoPerfil: () => openProfileSetupModal(() => renderTudo()),
     verVideoAbertura: () => playIntroVideo(),
+    sairConta,
+    abrirPainelMestre: () => switchTab("admin"),
     atualizarLMax,
     alternarOverride,
     comprarTerritorio,

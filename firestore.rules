@@ -1,0 +1,313 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Banca Forte: Império da RMPA
+// ===============================================================
+//
+// Authority Model:
+//   - Single Master Admin: authenticated user with verified email
+//     'lotario.souza@gmail.com' (request.auth.token.email_verified == true).
+//   - Admin authorization is NEVER derived from any client-writable
+//     Firestore field (such as /users/{uid}.role).
+//
+// Collection: /users/{uid}
+// Document ID: Firebase Auth UID
+// Fields:
+//   - uid: string (required, immutable, == {uid} and == request.auth.uid on create)
+//   - email: string (required, immutable for owner, <= 160 chars, valid email, matches auth token email on create)
+//   - displayName: string (optional, <= 80 chars)
+//   - photoURL: string (optional, <= 600 chars, empty or http(s) URL)
+//   - provider: string (required, enum: ['google', 'password'])
+//   - role: string (required, immutable for owner, enum: ['player', 'admin']; 'player' on non-admin create)
+//   - status: string (required, immutable for owner, enum: ['active', 'suspended', 'banned']; 'active' on create)
+//   - adminNote: string (required, immutable for owner, <= 500 chars; '' on create)
+//   - forceResetNonce: int (required, immutable for owner, >= 0; 0 on create)
+//   - nomeChefe: string (optional, <= 60 chars)
+//   - nomeBanca: string (optional, <= 60 chars)
+//   - cidadeInicial: string (optional, <= 60 chars)
+//   - nivelCampanha: int (optional, 1..4)
+//   - dia: int (optional, >= 1)
+//   - caixaVivo: number (optional, finite numeric bound)
+//   - saldoLimpo: number (optional, finite numeric bound)
+//   - patrimonioTotal: number (optional, finite numeric bound)
+//   - pontosAtivos: int (optional, 0..50)
+//   - credibilidade: number (optional, 0..100)
+//   - calor: number (optional, 0..100)
+//   - membroCupula: bool (optional)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - lastLoginAt: timestamp (required, == request.time on create; unchanged or == request.time on owner update)
+//   - updatedAt: timestamp (required, == request.time on create and owner update)
+//
+// Subcollection: /users/{uid}/saves/{saveId}
+// Document ID: 'current' (enforced for regular owners)
+// Fields:
+//   - saveJson: string (required, 1..450000 chars)
+//   - dia: int (required, >= 1)
+//   - nivelCampanha: int (required, 1..4)
+//   - nomeBanca: string (required, <= 60 chars)
+//   - updatedAt: timestamp (required, == request.time on owner create/update)
+//
+// Collection: /admin_logs/{logId}
+// Document ID: auto-generated log ID
+// Immutable audit trail of Master Admin moderation actions.
+// Fields:
+//   - action: string (required, 1..60 chars)
+//   - targetUid: string (required, 1..128 chars)
+//   - targetEmail: string (required, <= 160 chars, empty or valid email)
+//   - details: string (required, <= 500 chars)
+//   - actorEmail: string (required, == 'lotario.souza@gmail.com')
+//   - createdAt: timestamp (required, == request.time)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isMasterAdmin() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'lotario.souza@gmail.com' &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() > 0 &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isFiniteNumber(val) {
+      return val is number && val >= -100000000000000 && val <= 100000000000000;
+    }
+
+    function matchesAuthEmail(email) {
+      return 'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0 &&
+        email is string &&
+        email.lower() == request.auth.token.email.lower();
+    }
+
+    function isActiveUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.status == 'active';
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      let allowedFields = [
+        'uid', 'email', 'displayName', 'photoURL', 'provider',
+        'role', 'status', 'adminNote', 'forceResetNonce',
+        'nomeChefe', 'nomeBanca', 'cidadeInicial', 'nivelCampanha',
+        'dia', 'caixaVivo', 'saldoLimpo', 'patrimonioTotal',
+        'pontosAtivos', 'credibilidade', 'calor', 'membroCupula',
+        'createdAt', 'lastLoginAt', 'updatedAt'
+      ];
+      let requiredFields = [
+        'uid', 'email', 'provider', 'role', 'status',
+        'adminNote', 'forceResetNonce',
+        'createdAt', 'lastLoginAt', 'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        data.uid is string && data.uid == userId && data.uid.size() > 0 && data.uid.size() <= 128 &&
+        isValidEmail(data.email) &&
+        isValidOptionalString(data, 'displayName', 0, 80) &&
+        (!('photoURL' in data) ||
+          (data.photoURL is string && data.photoURL.size() <= 600 &&
+           (data.photoURL == '' || isValidUrl(data.photoURL)))) &&
+        data.provider in ['google', 'password'] &&
+        data.role in ['player', 'admin'] &&
+        data.status in ['active', 'suspended', 'banned'] &&
+        data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.forceResetNonce is int && data.forceResetNonce >= 0 &&
+        isValidOptionalString(data, 'nomeChefe', 0, 60) &&
+        isValidOptionalString(data, 'nomeBanca', 0, 60) &&
+        isValidOptionalString(data, 'cidadeInicial', 0, 60) &&
+        (!('nivelCampanha' in data) ||
+          (data.nivelCampanha is int && data.nivelCampanha >= 1 && data.nivelCampanha <= 4)) &&
+        (!('dia' in data) ||
+          (data.dia is int && data.dia >= 1)) &&
+        (!('caixaVivo' in data) || isFiniteNumber(data.caixaVivo)) &&
+        (!('saldoLimpo' in data) || isFiniteNumber(data.saldoLimpo)) &&
+        (!('patrimonioTotal' in data) || isFiniteNumber(data.patrimonioTotal)) &&
+        (!('pontosAtivos' in data) ||
+          (data.pontosAtivos is int && data.pontosAtivos >= 0 && data.pontosAtivos <= 50)) &&
+        (!('credibilidade' in data) ||
+          (data.credibilidade is number && data.credibilidade >= 0 && data.credibilidade <= 100)) &&
+        (!('calor' in data) ||
+          (data.calor is number && data.calor >= 0 && data.calor <= 100)) &&
+        (!('membroCupula' in data) || data.membroCupula is bool) &&
+        data.createdAt is timestamp &&
+        data.lastLoginAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSave(data) {
+      let allowedFields = ['saveJson', 'dia', 'nivelCampanha', 'nomeBanca', 'updatedAt'];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.saveJson is string && data.saveJson.size() > 0 && data.saveJson.size() <= 450000 &&
+        data.dia is int && data.dia >= 1 &&
+        data.nivelCampanha is int && data.nivelCampanha >= 1 && data.nivelCampanha <= 4 &&
+        data.nomeBanca is string && data.nomeBanca.size() <= 60 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminLog(data) {
+      let allowedFields = [
+        'action', 'targetUid', 'targetEmail', 'details', 'actorEmail', 'createdAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.action is string && data.action.size() > 0 && data.action.size() <= 60 &&
+        data.targetUid is string && data.targetUid.size() > 0 && data.targetUid.size() <= 128 &&
+        data.targetEmail is string && data.targetEmail.size() <= 160 &&
+        (data.targetEmail == '' || isValidEmail(data.targetEmail)) &&
+        data.details is string && data.details.size() <= 500 &&
+        data.actorEmail is string && data.actorEmail == 'lotario.souza@gmail.com' &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection: /users/{uid}
+    // ===============================================================
+
+    match /users/{uid} {
+      // Owner can read own profile; only Master Admin can read any user or list collection.
+      allow get: if isMasterAdmin() || isOwner(uid);
+      allow list: if isMasterAdmin();
+
+      // Player creates own profile on initial signup with locked defaults.
+      allow create: if isOwner(uid) &&
+        uidUnchanged() &&
+        isValidUser(request.resource.data, uid) &&
+        matchesAuthEmail(request.resource.data.email) &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.role == (isMasterAdmin() ? request.resource.data.role : 'player') &&
+        request.resource.data.forceResetNonce == 0 &&
+        request.resource.data.adminNote == '' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.lastLoginAt == request.time;
+
+      // Master Admin can moderate/update any user (with schema & immutable uid/createdAt integrity).
+      // Active owner can update non-privileged profile/telemetry fields only.
+      allow update: if isValidUser(request.resource.data, uid) &&
+        uidNotModified() &&
+        (
+          (
+            isMasterAdmin() &&
+            areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          ) ||
+          (
+            isOwner(uid) &&
+            resource.data.status == 'active' &&
+            areImmutableFieldsUnchanged([
+              'uid', 'email', 'role', 'status', 'adminNote', 'forceResetNonce', 'createdAt'
+            ]) &&
+            request.resource.data.updatedAt == request.time &&
+            (
+              request.resource.data.lastLoginAt == resource.data.lastLoginAt ||
+              request.resource.data.lastLoginAt == request.time
+            )
+          )
+        );
+
+      // Only Master Admin may delete a user document.
+      allow delete: if isMasterAdmin();
+
+      // ===============================================================
+      // Subcollection: /users/{uid}/saves/{saveId}
+      // ===============================================================
+
+      match /saves/{saveId} {
+        allow read: if isMasterAdmin() || isOwner(uid);
+
+        allow create, update: if isValidSave(request.resource.data) && (
+          isMasterAdmin() ||
+          (
+            isOwner(uid) &&
+            saveId == 'current' &&
+            request.resource.data.updatedAt == request.time &&
+            isActiveUser(uid)
+          )
+        );
+
+        allow delete: if isMasterAdmin() || isOwner(uid);
+      }
+    }
+
+    // ===============================================================
+    // Collection: /admin_logs/{logId}
+    // ===============================================================
+
+    match /admin_logs/{logId} {
+      allow read: if isMasterAdmin();
+      allow create: if isMasterAdmin() && isValidAdminLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny — Block all unspecified paths
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

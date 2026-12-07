@@ -1,0 +1,382 @@
+/* ==================== LOGIN (GOOGLE + E-MAIL) & PAINEL MESTRE ==================== */
+
+.ve-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4100;
+  background: rgba(12, 16, 24, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.ve-auth-card {
+  width: 100%;
+  max-width: 450px;
+  background: var(--hq-cream, #fffdf7);
+  color: var(--hq-ink, #14171f);
+  border: 3px solid var(--hq-ink, #14171f);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 7px 7px 0 var(--hq-ink, #14171f);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-theme="dark"] .ve-auth-card {
+  background: #1b2130;
+  color: #f4f6fb;
+  border-color: #f7c325;
+  box-shadow: 7px 7px 0 #07090e;
+}
+
+.ve-auth-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ve-auth-avatar-ring {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--hq-ink, #14171f);
+  background: #f7c325;
+  flex-shrink: 0;
+}
+
+.ve-auth-avatar-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.ve-auth-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f7c325;
+  color: #14171f;
+  border: 1.5px solid #14171f;
+  margin-bottom: 4px;
+}
+
+.ve-auth-badge.tone-danger {
+  background: #e12d39;
+  color: #ffffff;
+}
+
+.ve-auth-title {
+  font-family: 'Bangers', 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: 0.8px;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.ve-auth-sub {
+  font-size: 0.79rem;
+  opacity: 0.82;
+  margin: 3px 0 0;
+}
+
+.ve-auth-feedback {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 2px solid #14171f;
+}
+
+.ve-auth-feedback.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ve-auth-feedback.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ve-auth-note-box {
+  background: #fff3cd;
+  color: #7c4a03;
+  border: 2px solid #14171f;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+}
+
+.ve-auth-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 11px;
+  border: 2.5px solid #14171f;
+  background: #ffffff;
+  color: #14171f;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #14171f;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.ve-auth-google-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  background: #f8fafc;
+}
+
+.ve-auth-google-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ve-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.ve-auth-divider::before,
+.ve-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.ve-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ve-auth-tab {
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 2px solid #14171f;
+  background: transparent;
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ve-auth-tab.active {
+  background: #f7c325;
+  color: #14171f;
+  box-shadow: 2px 2px 0 #14171f;
+}
+
+.ve-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ve-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ve-auth-field input {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 2px solid #14171f;
+  background: #ffffff;
+  color: #14171f;
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.ve-auth-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 11px;
+  border: 2.5px solid #14171f;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #14171f;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.ve-auth-submit-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  filter: brightness(1.08);
+}
+
+.ve-auth-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ve-auth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  opacity: 0.72;
+}
+
+/* ==================== PAINEL MESTRE (ADMIN) ==================== */
+.admin-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.admin-search-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--hq-ink, #14171f);
+  background: var(--md-surface-container-lowest, #fff);
+  color: var(--md-on-surface, #14171f);
+  font-size: 0.84rem;
+}
+
+.admin-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-pill-active {
+  background: #f7c325 !important;
+  color: #14171f !important;
+  border: 2px solid #14171f !important;
+}
+
+.admin-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid var(--md-outline-variant, #cbd5e1);
+  background: var(--md-surface-container-low, #f8fafc);
+}
+
+.admin-user-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.admin-user-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.74rem;
+}
+
+.admin-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.saas-account-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--md-surface-container-high, #f1f5f9);
+  border: 1.5px solid var(--md-outline-variant, #cbd5e1);
+  margin-bottom: 4px;
+}
+
+.saas-account-chip img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.saas-account-chip-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.saas-account-chip-info strong {
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saas-account-chip-info small {
+  font-size: 0.66rem;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

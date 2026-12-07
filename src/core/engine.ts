@@ -214,6 +214,22 @@ export function createInitialState(): GameState {
 
 export class GameEngine {
   public state: GameState = createInitialState();
+  public onSaveListener: ((state: GameState) => void) | null = null;
+  private storageKey = SAVE_KEY;
+
+  public setUserStorageScope(uid: string | null): void {
+    this.storageKey = uid ? `${SAVE_KEY}_${uid}` : SAVE_KEY;
+  }
+
+  public importState(parsed: Partial<GameState>): boolean {
+    if (!parsed || !parsed.territorios || !parsed.fachadas) return false;
+    this.state = this.migrateState(parsed);
+    if (!this.state.candidatos || this.state.candidatos.length === 0) {
+      this.atualizarCandidatos(false);
+    }
+    this.saveGame(false);
+    return true;
+  }
 
   private migrateState(parsed: Partial<GameState>): GameState {
     const base = createInitialState();
@@ -357,18 +373,21 @@ export class GameEngine {
     this.saveGame();
   }
 
-  public saveGame(): void {
+  public saveGame(notifyCloud = true): void {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+      localStorage.setItem(this.storageKey, JSON.stringify(this.state));
     } catch {
       // ignore quota error
+    }
+    if (notifyCloud && this.onSaveListener) {
+      this.onSaveListener(this.state);
     }
   }
 
   public loadGame(): boolean {
     try {
-      let raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) raw = localStorage.getItem(LEGACY_SAVE_KEY);
+      let raw = localStorage.getItem(this.storageKey);
+      if (!raw && this.storageKey === SAVE_KEY) raw = localStorage.getItem(LEGACY_SAVE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw) as Partial<GameState>;
       if (!parsed || !parsed.territorios || !parsed.fachadas) return false;
@@ -376,7 +395,7 @@ export class GameEngine {
       if (!this.state.candidatos || this.state.candidatos.length === 0) {
         this.atualizarCandidatos(false);
       }
-      this.saveGame();
+      this.saveGame(false);
       return true;
     } catch {
       return false;
@@ -385,8 +404,8 @@ export class GameEngine {
 
   public resetGame(): void {
     try {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(LEGACY_SAVE_KEY);
+      localStorage.removeItem(this.storageKey);
+      if (this.storageKey === SAVE_KEY) localStorage.removeItem(LEGACY_SAVE_KEY);
     } catch {}
     this.state = createInitialState();
     this.atualizarCandidatos(false);

@@ -15,7 +15,8 @@ export default defineConfig({
         manualChunks: {
           leaflet: ["leaflet"],
           gsap: ["gsap"],
-          howler: ["howler"]
+          howler: ["howler"],
+          firebase: ["firebase/app", "firebase/auth", "firebase/firestore"]
         }
       }
     }

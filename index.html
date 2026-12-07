@@ -57,6 +57,13 @@
           </button>
 
           <div class="saas-menu-dropdown" id="saas-menu-dropdown" role="menu" aria-label="Menu de navegação do jogo">
+            <div class="saas-account-chip" id="saas-account-chip" style="display:none;">
+              <img id="saas-account-avatar" src="/avatars/avatar_bicheiro.png" alt="Conta" referrerpolicy="no-referrer" />
+              <div class="saas-account-chip-info">
+                <strong id="saas-account-name">Jogador</strong>
+                <small id="saas-account-email">—</small>
+              </div>
+            </div>
             <div class="saas-menu-section-lbl">Operação</div>
             <button class="nav-pill-btn active" data-tab="mesa" onclick="VE.switchTab('mesa', this)">
               <span class="material-symbols-rounded">pets</span>
@@ -95,6 +102,11 @@
               <span>Perfil &amp; Skills</span>
               <span class="m3-nav-lvl-pill tone-bg-green" id="nav-skill-badge" style="display:none;">+5</span>
             </button>
+            <button class="nav-pill-btn" id="nav-btn-admin" data-tab="admin" onclick="VE.switchTab('admin', this)" style="display:none;">
+              <span class="material-symbols-rounded">admin_panel_settings</span>
+              <span>Painel Mestre</span>
+              <span class="m3-nav-lvl-pill tone-bg-purple">ADM</span>
+            </button>
 
             <div class="saas-menu-divider"></div>
             <div class="saas-menu-footer">
@@ -114,6 +126,10 @@
               <button class="m3-text-btn-danger m3-right-footer-btn" onclick="VE.closeSaasMenu(); VE.confirmarReset();" title="Reiniciar campanha do Dia 1">
                 <span class="material-symbols-rounded">restart_alt</span>
                 <span>Reiniciar Jogo</span>
+              </button>
+              <button class="m3-text-btn-danger m3-right-footer-btn" id="btn-saas-logout" onclick="VE.closeSaasMenu(); VE.sairConta();" style="display:none;" title="Sair da sua conta atual">
+                <span class="material-symbols-rounded">logout</span>
+                <span>Sair da Conta</span>
               </button>
             </div>
           </div>
@@ -497,6 +513,11 @@
         <!-- VIEW 7: PERFIL DO JOGADOR & SKILLS RPG -->
         <section id="view-perfil" class="view">
           <div id="perfil-view-root"></div>
+        </section>
+
+        <!-- VIEW 8: PAINEL MESTRE (EXCLUSIVO ADMINISTRADOR MESTRE) -->
+        <section id="view-admin" class="view">
+          <div class="m3-stack" id="master-admin-root"></div>
         </section>
       </div>
     </main>

@@ -1,7 +1,22 @@
 import { audioManager } from "../audio/audioManager";
 
-const INTRO_VIDEO_SRC = "/video/intro_abertura.mp4";
+const INTRO_VIDEO_DESKTOP_SRC = "/video/intro_abertura.mp4";
+const INTRO_VIDEO_MOBILE_SRC = "/video/intro_abertura_mobile.mp4";
 let introVideoOpen = false;
+
+function isMobileIntroViewport(): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window.innerWidth || 0;
+  const h = window.innerHeight || 0;
+  const isPortraitPhone = w <= 768 && h >= w;
+  const isSmallScreen = w <= 640;
+  const isMobileUA = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
+  return isPortraitPhone || isSmallScreen || (isMobileUA && h >= w);
+}
+
+export function getIntroVideoSrc(): string {
+  return isMobileIntroViewport() ? INTRO_VIDEO_MOBILE_SRC : INTRO_VIDEO_DESKTOP_SRC;
+}
 
 export function isIntroVideoOpen(): boolean {
   return introVideoOpen;
@@ -18,16 +33,20 @@ export function playIntroVideo(onComplete?: () => void): void {
   // Remove overlay anterior caso exista
   document.getElementById("ve-intro-video-overlay")?.remove();
 
+  const mobileMode = isMobileIntroViewport();
+  const videoSrc = mobileMode ? INTRO_VIDEO_MOBILE_SRC : INTRO_VIDEO_DESKTOP_SRC;
+
   const overlay = document.createElement("div");
   overlay.id = "ve-intro-video-overlay";
-  overlay.className = "ve-intro-video-overlay";
+  overlay.className = `ve-intro-video-overlay${mobileMode ? " is-mobile-video" : ""}`;
   overlay.innerHTML = `
     <div class="ve-intro-video-stage">
       <video
         id="ve-intro-video-el"
         class="ve-intro-video-el"
-        src="${INTRO_VIDEO_SRC}"
+        src="${videoSrc}"
         playsinline
+        webkit-playsinline
         preload="auto"
       ></video>
 

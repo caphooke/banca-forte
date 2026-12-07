@@ -387,6 +387,9 @@
   cursor: pointer;
   background: #000;
 }
+.ve-intro-video-overlay.is-mobile-video .ve-intro-video-el {
+  object-fit: cover;
+}
 .ve-intro-video-topbar {
   position: absolute;
   top: 0;

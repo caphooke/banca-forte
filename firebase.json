@@ -1,0 +1,21 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "southamerica-east1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Banca Forte RMPA",
+        "supportEmail": "lotario.souza@gmail.com",
+        "authorizedRedirectUris": [
+          "https://banca-forte-rmpa-rs.firebaseapp.com/__/auth/handler",
+          "http://localhost:4173"
+        ]
+      }
+    }
+  }
+}
