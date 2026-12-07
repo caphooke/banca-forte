@@ -17,6 +17,7 @@ import type { ExtracaoHistoricoItem, GanhadorBilhete, ResumoApontadorTurno, RpgS
 import { animateDrawReveal, cutscenePlayer } from "./cutscenes";
 import { getUniqueAvatar } from "./avatarStudio";
 import { rpgDice } from "./diceRoller";
+import { isIntroVideoOpen, playIntroVideo } from "./introVideo";
 import {
   atualizarTemaMapa,
   focarPedidoNoMapa,
@@ -1568,32 +1569,37 @@ export function bootstrapApp(): Record<string, unknown> {
     if (ev.key === "Escape") closeSaasMenu();
   });
 
-  // Inicia trilha ambiente suave no primeiro clique do usuário (política de autoplay dos navegadores)
+  // Inicia trilha ambiente suave no primeiro clique do usuário após o vídeo de abertura
   const unlockAudioOnce = () => {
+    if (isIntroVideoOpen()) return;
     if (!audioManager.isMuted() && !audioManager.isMusicMuted()) audioManager.startAmbientLoop();
     window.removeEventListener("pointerdown", unlockAudioOnce);
   };
-  window.addEventListener("pointerdown", unlockAudioOnce, { once: true });
+  window.addEventListener("pointerdown", unlockAudioOnce);
 
-  // Dispara criação de perfil RPG em campanha nova, seguida da cutscene de abertura!
-  if (!loaded || !engine.state.perfil?.criado) {
-    setTimeout(() => {
-      openProfileSetupModal(() => {
-        const cidade = engine.state.territorios.find(t => t.id === engine.state.perfil.territorioInicialId)?.cidade || "Sapucaia do Sul";
-        addFeed("log", "Nova Banca Fundada", `${engine.state.perfil.nome} abriu a ${engine.state.perfil.nomeBanca} em ${cidade} com R$ 4.500.`);
-        renderTudo();
+  // Ao abrir o jogo, toca o vídeo de abertura em tela cheia e em seguida libera o perfil RPG / cutscene
+  const afterIntroVideo = () => {
+    if (!loaded || !engine.state.perfil?.criado) {
+      setTimeout(() => {
+        openProfileSetupModal(() => {
+          const cidade = engine.state.territorios.find(t => t.id === engine.state.perfil.territorioInicialId)?.cidade || "Sapucaia do Sul";
+          addFeed("log", "Nova Banca Fundada", `${engine.state.perfil.nome} abriu a ${engine.state.perfil.nomeBanca} em ${cidade} com R$ 4.500.`);
+          renderTudo();
+          cutscenePlayer.playById("intro_sapucaia", engine.state, {
+            onComplete: () => engine.saveGame()
+          });
+        });
+      }, 150);
+    } else if (!engine.state.cutscenesVistas.includes("intro_sapucaia")) {
+      setTimeout(() => {
         cutscenePlayer.playById("intro_sapucaia", engine.state, {
           onComplete: () => engine.saveGame()
         });
-      });
-    }, 250);
-  } else if (!engine.state.cutscenesVistas.includes("intro_sapucaia")) {
-    setTimeout(() => {
-      cutscenePlayer.playById("intro_sapucaia", engine.state, {
-        onComplete: () => engine.saveGame()
-      });
-    }, 350);
-  }
+      }, 150);
+    }
+  };
+
+  playIntroVideo(afterIntroVideo);
 
   return {
     get state() { return engine.state; },
@@ -1608,6 +1614,7 @@ export function bootstrapApp(): Record<string, unknown> {
     subirSkillRPG,
     trocarAvatarPerfil,
     abrirCriacaoPerfil: () => openProfileSetupModal(() => renderTudo()),
+    verVideoAbertura: () => playIntroVideo(),
     atualizarLMax,
     alternarOverride,
     comprarTerritorio,

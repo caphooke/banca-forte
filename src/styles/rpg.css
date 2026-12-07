@@ -352,3 +352,146 @@
   .rpg-die { width: 72px; height: 72px; }
   .rpg-die svg { width: 56px; height: 56px; }
 }
+
+/* ==================== VÍDEO DE ABERTURA FULLSCREEN ==================== */
+.ve-intro-video-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4200;
+  background: #06080c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.28s ease;
+}
+.ve-intro-video-overlay.closing {
+  opacity: 0;
+  pointer-events: none;
+}
+.ve-intro-video-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #141b29 0%, #06080c 78%);
+}
+.ve-intro-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  cursor: pointer;
+  background: #000;
+}
+.ve-intro-video-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(6, 8, 12, 0.84) 0%, rgba(6, 8, 12, 0) 100%);
+  pointer-events: none;
+}
+.ve-intro-video-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--hq-yellow, #f7c325);
+  color: #14171f;
+  border: 2.5px solid #14171f;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-family: 'Bangers', 'Space Grotesk', sans-serif;
+  font-size: 1.08rem;
+  letter-spacing: 1px;
+  box-shadow: 3px 3px 0 #14171f;
+  pointer-events: auto;
+}
+.ve-intro-video-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+.ve-intro-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 2.5px solid #14171f;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #14171f;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.ve-intro-btn:hover {
+  transform: translate(-1px, -1px);
+  filter: brightness(1.06);
+}
+.ve-intro-btn-sound {
+  background: #fffdf7;
+  color: #14171f;
+}
+.ve-intro-btn-sound.needs-sound {
+  background: var(--hq-yellow, #f7c325);
+  animation: veIntroPulse 1.4s infinite;
+}
+.ve-intro-btn-skip {
+  background: #e12d39;
+  color: #ffffff;
+}
+.ve-intro-unmute-cta {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  border: 2.5px solid #14171f;
+  background: var(--hq-yellow, #f7c325);
+  color: #14171f;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #14171f;
+  animation: veIntroPulse 1.5s infinite;
+  z-index: 5;
+}
+.ve-intro-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.ve-intro-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #f7c325 0%, #ff8a00 100%);
+  transition: width 0.12s linear;
+}
+@keyframes veIntroPulse {
+  0%, 100% { box-shadow: 3px 3px 0 #14171f, 0 0 0 0 rgba(247, 195, 37, 0.7); }
+  50% { box-shadow: 3px 3px 0 #14171f, 0 0 0 12px rgba(247, 195, 37, 0); }
+}
+@media (max-width: 640px) {
+  .ve-intro-video-topbar { padding: 10px 12px; flex-wrap: wrap; }
+  .ve-intro-video-badge { font-size: 0.88rem; padding: 5px 10px; }
+  .ve-intro-btn { padding: 6px 10px; font-size: 0.75rem; }
+}
