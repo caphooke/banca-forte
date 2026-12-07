@@ -13,9 +13,10 @@ import {
 import { ANIMAIS } from "../data/animais";
 import { PEDIDOS_COMUNIDADE } from "../data/comunidade";
 import { MEMBROS_CUPULA } from "../data/equipe_fachadas";
-import type { ExtracaoHistoricoItem, GanhadorBilhete, ResumoApontadorTurno } from "../types/game";
+import type { ExtracaoHistoricoItem, GanhadorBilhete, ResumoApontadorTurno, RpgSkillKey } from "../types/game";
 import { animateDrawReveal, cutscenePlayer } from "./cutscenes";
 import { getUniqueAvatar } from "./avatarStudio";
+import { rpgDice } from "./diceRoller";
 import {
   atualizarTemaMapa,
   focarPedidoNoMapa,
@@ -27,6 +28,7 @@ import {
   toggleMapOverlay,
   zoomMap
 } from "./map";
+import { openProfileSetupModal, renderPerfilView } from "./perfilRpg";
 import { createSistemasUi } from "./sistemas_ui";
 
 let ledgerFilter: "todos" | "extracao" | "operacional" = "todos";
@@ -106,6 +108,7 @@ export function switchTab(tabId: string, btn?: HTMLElement | null): void {
   if (tabId === "mapa") setTimeout(() => renderMapa(), 40);
   if (tabId === "estatisticas") renderEstatisticas();
   if (tabId === "poder") sistemasUi.renderPoderView();
+  if (tabId === "perfil") renderPerfilView(renderTudo, toast);
 }
 
 export function applyTheme(theme: "light" | "dark"): void {
@@ -155,7 +158,7 @@ export function alternarOverride(grupo: number): void {
   renderTudo();
 }
 
-export function comprarTerritorio(id: string): void {
+export async function comprarTerritorio(id: string): Promise<void> {
   const s = engine.state;
   const t = s.territorios.find(x => x.id === id);
   if (!t || t.owned) return;
@@ -166,21 +169,56 @@ export function comprarTerritorio(id: string): void {
     toast(`Falta Comunidade! Precisa de ${reqCom}/100 (atual: ${Math.round(s.comunidade)}) para convencer ${entrada?.dono || "os comerciantes"} em ${t.cidade}.`);
     return;
   }
+  if (s.caixaVivo < t.custo && s.saldoLimpo < t.custo) {
+    toast("Saldo insuficiente para abrir este ponto.");
+    return;
+  }
+
+  // Rolagem de dados RPG (2d6 + Skill) para validar invasão de território rival ou abertura em comércio local!
+  const isRival = Boolean(t.rival);
+  const entrada = t.comercios?.[0];
+  const cd = Math.min(12, (isRival ? 7 : 6) + t.tier);
+  const roll = await rpgDice.roll(s, {
+    titulo: isRival ? `Avançar em ${t.cidade} (${t.rival})` : `Convencer ${entrada?.nome || t.cidade}`,
+    subtitulo: isRival
+      ? `Teste de Império & Intimidação para invadir o território de ${t.rival} em ${t.cidade}.`
+      : `Teste de Carisma Comunitário para convencer ${entrada?.dono || "o comerciante"} a abrir ponto da ${s.perfil.nomeBanca}.`,
+    skill: isRival ? "intimidacao" : "carisma",
+    cd,
+    targetName: isRival ? (t.rival as string) : (entrada?.dono || t.cidade),
+    targetAvatar: isRival ? getUniqueAvatar(t.rival as string) : getUniqueAvatar("Seu Antônio (Sócio)")
+  });
+
+  if (!roll.ok) {
+    const taxaScout = Math.min(500, Math.round(t.custo * 0.08));
+    if (s.caixaVivo >= taxaScout && taxaScout > 0) {
+      s.caixaVivo = Number((s.caixaVivo - taxaScout).toFixed(2));
+      engine.registrarMovimentoCaixa("expansao", `Tentativa frustrada em ${t.cidade} (dados ${roll.total} vs CD ${cd})`, -taxaScout, 0);
+    }
+    if (isRival) {
+      s.calor = Math.min(100, Number((s.calor + (roll.falhaCritica ? 8 : 4)).toFixed(1)));
+      addFeed("police", "Invasão Barrada!", `${t.rival} barrou teu avanço em ${t.cidade} nos dados (${roll.total} vs CD ${cd}).`);
+    } else {
+      addFeed("log", "Negociação Adiada", `${entrada?.dono || "Comerciante"} em ${t.cidade} pediu pra conversar outro dia (${roll.total} vs CD ${cd}).`);
+    }
+    toast(`🎲 Não passou nos dados (${roll.total} vs CD ${cd})! Melhore suas Skills em Perfil & Skills.`);
+    engine.saveGame();
+    renderTudo();
+    return;
+  }
+
   let deltaVivo = 0;
   let deltaLimpo = 0;
   if (s.caixaVivo >= t.custo) {
     s.caixaVivo = Number((s.caixaVivo - t.custo).toFixed(2));
     deltaVivo = -t.custo;
-  } else if (s.saldoLimpo >= t.custo) {
+  } else {
     s.saldoLimpo = Number((s.saldoLimpo - t.custo).toFixed(2));
     deltaLimpo = -t.custo;
-  } else {
-    toast("Saldo insuficiente para abrir este ponto.");
-    return;
   }
 
   t.owned = true;
-  t.dominioPct = t.rival ? 55 : 100;
+  t.dominioPct = t.rival ? (roll.critico ? 75 : 55) : 100;
   if (t.comercios && t.comercios.length > 0) {
     t.comercios[0].convencido = true;
   }
@@ -1323,10 +1361,45 @@ function renderGestao(): void {
   }
 }
 
+export function subirSkillRPG(skill: RpgSkillKey): void {
+  const p = engine.state.perfil;
+  if (!p || p.pontosSkill <= 0 || (p.skills[skill] || 1) >= 10) return;
+  p.skills[skill] = (p.skills[skill] || 1) + 1;
+  p.pontosSkill -= 1;
+  audioManager.play("levelUp");
+  engine.gerarDemandaTurno(true);
+  engine.saveGame();
+  renderTudo();
+  toast(`⬆️ Skill evoluída! Pontos restantes: ${p.pontosSkill}.`);
+}
+
+export function trocarAvatarPerfil(src: string): void {
+  if (!engine.state.perfil) return;
+  engine.state.perfil.avatar = src;
+  audioManager.play("click");
+  engine.saveGame();
+  renderTudo();
+  toast("Avatar do chefe atualizado!");
+}
+
 export function renderTudo(): void {
   const s = engine.state;
   const pontosCount = s.territorios.filter(t => t.owned).length;
-  document.getElementById("boss-rank-badge")!.innerText = engine.getBossRank();
+  const nomeBanca = s.perfil?.nomeBanca || "Banca Forte";
+  const nomeChefe = s.perfil?.nome || "Chefe";
+  const avatarChefe = s.perfil?.avatar || "/avatars/avatar_bicheiro.png";
+
+  document.title = `${nomeBanca} — Império da RMPA`;
+  const h1 = document.getElementById("hud-banca-title");
+  if (h1) h1.innerText = nomeBanca;
+  const signTop = document.getElementById("mesa-banca-sign");
+  if (signTop) signTop.innerText = `${nomeBanca.toUpperCase()} • DESCARGA`;
+  const bossImg1 = document.getElementById("hud-boss-avatar-img") as HTMLImageElement | null;
+  if (bossImg1) bossImg1.src = avatarChefe;
+  const bossImg2 = document.getElementById("cupula-boss-avatar-img") as HTMLImageElement | null;
+  if (bossImg2) bossImg2.src = avatarChefe;
+
+  document.getElementById("boss-rank-badge")!.innerText = `${nomeChefe} • ${engine.getBossRank()}`;
   document.getElementById("hud-subtitle")!.innerText = `Dia ${s.dia} • ${TURNOS[s.turnoIdx]} • ${pontosCount} Ponto(s) • ${s.staff.length} Equipe`;
   document.getElementById("hud-cash")!.innerText = fmt(s.caixaVivo);
   document.getElementById("hud-clean")!.innerText = fmt(s.saldoLimpo);
@@ -1351,6 +1424,12 @@ export function renderTudo(): void {
   if (lvlChip) lvlChip.innerText = `Nível ${s.nivelCampanha || 1}`;
   const navLvl = document.getElementById("nav-level-badge");
   if (navLvl) navLvl.innerText = `N${s.nivelCampanha || 1}`;
+  const navSkill = document.getElementById("nav-skill-badge");
+  if (navSkill) {
+    const pts = s.perfil?.pontosSkill || 0;
+    navSkill.style.display = pts > 0 ? "inline-flex" : "none";
+    navSkill.innerText = `+${pts}`;
+  }
 
   renderMesa();
   sistemasUi.renderMesaSpecialBanners();
@@ -1360,17 +1439,22 @@ export function renderTudo(): void {
   sistemasUi.renderPoderView();
   renderCupula();
   renderGestao();
+  renderPerfilView(renderTudo, toast);
 }
 
 export function confirmarReset(): void {
-  if (confirm("Deseja reiniciar a campanha do Dia 1 com R$ 4.500 em Sapucaia do Sul?")) {
+  if (confirm("Deseja reiniciar a campanha do Dia 1 e montar um novo personagem RPG?")) {
     engine.resetGame();
     document.getElementById("feed-list")!.innerHTML = "";
-    addFeed("log", "Nova Campanha", "Ponto reinaugurado em Sapucaia do Sul com R$ 4.500 em caixa vivo.");
-    toast("Campanha reiniciada no Dia 1.");
     renderTudo();
-    cutscenePlayer.playById("intro_sapucaia", engine.state, { force: true });
-    engine.saveGame();
+    openProfileSetupModal(() => {
+      const cidade = engine.state.territorios.find(t => t.id === engine.state.perfil.territorioInicialId)?.cidade || "Sapucaia do Sul";
+      addFeed("log", "Nova Campanha", `${engine.state.perfil.nome} fundou a ${engine.state.perfil.nomeBanca} em ${cidade} com R$ 4.500 em caixa vivo.`);
+      toast(`Campanha iniciada em ${cidade}!`);
+      renderTudo();
+      cutscenePlayer.playById("intro_sapucaia", engine.state, { force: true });
+      engine.saveGame();
+    });
   }
 }
 
@@ -1407,8 +1491,19 @@ export function bootstrapApp(): Record<string, unknown> {
   };
   window.addEventListener("pointerdown", unlockAudioOnce, { once: true });
 
-  // Dispara cutscene de abertura cinematográfica em campanha nova!
-  if (!loaded || !engine.state.cutscenesVistas.includes("intro_sapucaia")) {
+  // Dispara criação de perfil RPG em campanha nova, seguida da cutscene de abertura!
+  if (!loaded || !engine.state.perfil?.criado) {
+    setTimeout(() => {
+      openProfileSetupModal(() => {
+        const cidade = engine.state.territorios.find(t => t.id === engine.state.perfil.territorioInicialId)?.cidade || "Sapucaia do Sul";
+        addFeed("log", "Nova Banca Fundada", `${engine.state.perfil.nome} abriu a ${engine.state.perfil.nomeBanca} em ${cidade} com R$ 4.500.`);
+        renderTudo();
+        cutscenePlayer.playById("intro_sapucaia", engine.state, {
+          onComplete: () => engine.saveGame()
+        });
+      });
+    }, 250);
+  } else if (!engine.state.cutscenesVistas.includes("intro_sapucaia")) {
     setTimeout(() => {
       cutscenePlayer.playById("intro_sapucaia", engine.state, {
         onComplete: () => engine.saveGame()
@@ -1423,6 +1518,9 @@ export function bootstrapApp(): Record<string, unknown> {
     switchTab,
     toggleTheme,
     toggleSidebar,
+    subirSkillRPG,
+    trocarAvatarPerfil,
+    abrirCriacaoPerfil: () => openProfileSetupModal(() => renderTudo()),
     atualizarLMax,
     alternarOverride,
     comprarTerritorio,

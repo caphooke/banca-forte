@@ -2,6 +2,7 @@ import "leaflet/dist/leaflet.css";
 import "./styles/main.css";
 import "./styles/cutscenes.css";
 import "./styles/comic_theme.css";
+import "./styles/rpg.css";
 import { bootstrapApp } from "./ui/app";
 
 declare global {

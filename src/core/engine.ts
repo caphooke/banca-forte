@@ -13,8 +13,10 @@ import type {
   GanhadorBilhete,
   NivelCampanhaInfo,
   PedidoComunidade,
+  PlayerProfile,
   PremioSorteado,
   ResumoApontadorTurno,
+  RpgSkills,
   StaffFinancas,
   StaffMember,
   StatsBanca,
@@ -117,8 +119,28 @@ function createEmptyStatsBanca(): StatsBanca {
   };
 }
 
+export function createDefaultPerfil(criado = false): PlayerProfile {
+  return {
+    criado,
+    nome: "Chefe",
+    nomeBanca: "Banca Forte",
+    avatar: "/avatars/avatar_bicheiro.png",
+    territorioInicialId: "sapucaia",
+    pontosSkill: 5,
+    skills: {
+      labia: 1,
+      intimidacao: 1,
+      carisma: 1,
+      malandragem: 1,
+      gestao: 1
+    },
+    historicoDados: []
+  };
+}
+
 export function createInitialState(): GameState {
   const s: GameState = {
+    perfil: createDefaultPerfil(false),
     dia: 1,
     turnoIdx: 0,
     turnosJogados: 0,
@@ -262,7 +284,77 @@ export class GameEngine {
     }
 
     initSistemasState(merged);
+
+    if (!parsed.perfil) {
+      const bonusNivel = Math.max(0, ((merged.nivelCampanha || 1) - 1) * 3);
+      merged.perfil = {
+        ...createDefaultPerfil(true),
+        pontosSkill: 5 + bonusNivel
+      };
+    } else {
+      merged.perfil = {
+        ...createDefaultPerfil(true),
+        ...parsed.perfil,
+        skills: {
+          ...createDefaultPerfil(true).skills,
+          ...(parsed.perfil.skills || {})
+        },
+        historicoDados: Array.isArray(parsed.perfil.historicoDados) ? parsed.perfil.historicoDados : []
+      };
+    }
     return merged;
+  }
+
+  public aplicarPerfilInicial(cfg: {
+    nome: string;
+    nomeBanca: string;
+    avatar: string;
+    territorioInicialId: string;
+    skills: RpgSkills;
+    pontosSkill: number;
+  }): void {
+    const s = this.state;
+    const escolhidoDef = TERRITORIOS_INIT.find(
+      t => t.id === cfg.territorioInicialId && t.municipioId !== "porto_alegre"
+    ) || TERRITORIOS_INIT.find(t => t.id === "sapucaia")!;
+
+    s.perfil = {
+      criado: true,
+      nome: cfg.nome.trim() || "Chefe",
+      nomeBanca: cfg.nomeBanca.trim() || "Banca Forte",
+      avatar: cfg.avatar || "/avatars/avatar_bicheiro.png",
+      territorioInicialId: escolhidoDef.id,
+      pontosSkill: Math.max(0, cfg.pontosSkill),
+      skills: { ...cfg.skills },
+      historicoDados: []
+    };
+
+    // Reinicia mapa com a cidade escolhida como ponto inicial (fora de Porto Alegre)
+    s.territorios = TERRITORIOS_INIT.map(def => {
+      const t = clone(def);
+      if (t.id === escolhidoDef.id) {
+        t.owned = true;
+        t.rival = null;
+        t.custo = 0;
+        t.comunidadeMin = 0;
+        t.dominioPct = 100;
+        if (t.comercios.length > 0) t.comercios[0].convencido = true;
+      } else {
+        t.owned = false;
+        t.comercios.forEach(c => { c.convencido = false; });
+      }
+      return t;
+    });
+
+    s.selectedNodeId = escolhidoDef.id;
+    const socio = s.staff.find(st => st.id === "st_init");
+    if (socio) socio.pontoId = escolhidoDef.id;
+    if (s.livroCaixa.length > 0) {
+      s.livroCaixa[0].descricao = `Capital inicial da ${s.perfil.nomeBanca} (${escolhidoDef.nome}, ${escolhidoDef.cidade})`;
+    }
+    initSistemasState(s);
+    this.gerarDemandaTurno(true);
+    this.saveGame();
   }
 
   public saveGame(): void {
@@ -470,6 +562,7 @@ export class GameEngine {
     );
 
     const fatorComunidade = 1 + s.comunidade * 0.006;
+    const fatorGestao = 1 + Math.max(0, ((s.perfil?.skills?.gestao || 1) - 1) * 0.025);
     const fatorCred = 0.7 + (s.credibilidade / 100) * 0.65;
     const fatorEquipe = 1 + bonusLabia;
     const fatorFederal = isFederalSabado(s) ? 2.5 : 1.0;
@@ -491,7 +584,7 @@ export class GameEngine {
           v *= 1.12;
         }
         return acc + v;
-      }, 0) * fatorComunidade * fatorCred * fatorEquipe * fatorFederal
+      }, 0) * fatorComunidade * fatorCred * fatorEquipe * fatorFederal * fatorGestao
     );
 
     const volumeCupulaBase = s.membroCupula && s.cupulaIntakeAtivo

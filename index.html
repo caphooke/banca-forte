@@ -16,12 +16,12 @@
   <!-- MATERIAL 3 TOP APP BAR -->
   <header class="m3-top-bar">
     <div class="m3-brand-block">
-      <div class="m3-boss-avatar">
-        <img src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
+      <div class="m3-boss-avatar" style="cursor:pointer;" onclick="VE.switchTab('perfil')" title="Abrir Perfil & Skills RPG">
+        <img id="hud-boss-avatar-img" src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
       </div>
       <div class="m3-brand-text">
         <div class="m3-brand-row">
-          <h1>Banca Forte</h1>
+          <h1 id="hud-banca-title">Banca Forte</h1>
           <span class="m3-rank-chip" id="boss-rank-badge">Apontador Independente</span>
           <button class="m3-chip-tonal tone-bg-purple" id="hud-level-chip" style="border:none; cursor:pointer;" onclick="VE.switchTab('poder')" title="Ver Progressão de Níveis & Poder">Nível 1</button>
         </div>
@@ -103,7 +103,7 @@
         <section id="view-mesa" class="view active">
           <div class="m3-mesa-header">
             <div class="wood-sign">
-              <div class="sign-top">BANCA FORTE • DESCARGA</div>
+              <div class="sign-top" id="mesa-banca-sign">BANCA FORTE • DESCARGA</div>
               <div class="sign-main">JOGO DO BICHO</div>
             </div>
 
@@ -326,7 +326,7 @@
           <div class="m3-cupula-hero">
             <div class="m3-cupula-hero-left">
               <div class="m3-boss-avatar m3-boss-avatar-lg">
-                <img src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
+                <img id="cupula-boss-avatar-img" src="/avatars/avatar_bicheiro.png" alt="Chefe da Banca" />
               </div>
               <div>
                 <span class="m3-chip-tonal tone-bg-purple">Consórcio dos Banqueiros da RMPA</span>
@@ -415,6 +415,11 @@
             </div>
           </div>
         </section>
+
+        <!-- VIEW 7: PERFIL DO JOGADOR & SKILLS RPG -->
+        <section id="view-perfil" class="view">
+          <div id="perfil-view-root"></div>
+        </section>
       </div>
     </main>
 
@@ -471,6 +476,11 @@
         <button class="nav-pill-btn" data-tab="gestao" onclick="VE.switchTab('gestao', this)">
           <span class="material-symbols-rounded">storefront</span>
           <span>Fachadas &amp; Social</span>
+        </button>
+        <button class="nav-pill-btn" data-tab="perfil" onclick="VE.switchTab('perfil', this)">
+          <span class="material-symbols-rounded">casino</span>
+          <span>Perfil &amp; Skills</span>
+          <span class="m3-nav-lvl-pill tone-bg-green" id="nav-skill-badge" style="display:none;">+5</span>
         </button>
       </nav>
 

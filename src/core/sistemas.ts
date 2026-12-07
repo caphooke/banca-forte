@@ -97,7 +97,7 @@ export function verificarConquistas(s: GameState): void {
   if (pontos >= s.territorios.length) desbloquearConquista(s, "ach_imperio");
 }
 
-export function verificarNivelCampanha(s: GameState): { subiu: boolean; novoNivel: number; info?: NivelCampanhaInfo } {
+export function verificarNivelCampanha(s: GameState): { subiu: boolean; novoNivel: number; info?: NivelCampanhaInfo; pontosSkillGanhos: number } {
   initSistemasState(s);
   const pontos = s.territorios.filter(t => t.owned).length;
   const pat = s.caixaVivo + s.saldoLimpo;
@@ -110,10 +110,14 @@ export function verificarNivelCampanha(s: GameState): { subiu: boolean; novoNive
   verificarConquistas(s);
 
   if (s.nivelCampanha > nivelAntes) {
+    const pontosSkillGanhos = (s.nivelCampanha - nivelAntes) * 3;
+    if (s.perfil) {
+      s.perfil.pontosSkill = (s.perfil.pontosSkill || 0) + pontosSkillGanhos;
+    }
     const info = NIVEIS_CAMPANHA.find(n => n.nivel === s.nivelCampanha);
-    return { subiu: true, novoNivel: s.nivelCampanha, info };
+    return { subiu: true, novoNivel: s.nivelCampanha, info, pontosSkillGanhos };
   }
-  return { subiu: false, novoNivel: s.nivelCampanha };
+  return { subiu: false, novoNivel: s.nivelCampanha, pontosSkillGanhos: 0 };
 }
 
 export function isFederalSabado(s: GameState): boolean {
@@ -202,8 +206,9 @@ export function processarCalorEInvestigacoes(
 
     const escudoCom = (s.bairrosProtegidos[t.municipioId] || 0) * 0.6;
     const aliadoEleito = (s.eleicoes.eleitos || []).includes(t.eixoPolicial || "sinos");
+    const malandragemRed = Math.max(0.6, 1 - Math.max(0, (s.perfil?.skills?.malandragem || 1) - 1) * 0.045);
     const baseDelta = 1.4 + t.tier * 0.55 + bocaAbertaCount * 1.0 - discretoCount * 0.8 - escudoCom;
-    const finalDelta = Math.max(0.3, aliadoEleito ? baseDelta * 0.65 : baseDelta);
+    const finalDelta = Math.max(0.25, (aliadoEleito ? baseDelta * 0.65 : baseDelta) * malandragemRed);
     t.calorLocal = Math.min(100, Number(((t.calorLocal || t.calor) + finalDelta).toFixed(1)));
   });
 

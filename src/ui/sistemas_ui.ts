@@ -29,6 +29,7 @@ import { CUTSCENES } from "../data/cutscenes";
 import { CANDIDATOS_ELEICAO, CONQUISTAS_DEF, NIVEIS_CAMPANHA, PRESENTES_AUTORIDADE } from "../data/sistemas_avancados";
 import { getUniqueAvatar } from "./avatarStudio";
 import { cutscenePlayer } from "./cutscenes";
+import { rpgDice } from "./diceRoller";
 
 export interface UiHooks {
   toast: (msg: string) => void;
@@ -74,11 +75,50 @@ export function createSistemasUi(hooks: UiHooks) {
     }
   }
 
-  function convencerComercioUI(territorioId: string, comercioId: string): void {
-    const res = convencerComercio(engine.state, territorioId, comercioId, engine.registrarMovimentoCaixa);
-    audioManager.play(res.ok ? "cash" : "alert");
-    hooks.toast(res.msg);
+  async function convencerComercioUI(territorioId: string, comercioId: string): Promise<void> {
+    const s = engine.state;
+    const t = s.territorios.find(x => x.id === territorioId && x.owned);
+    const c = t?.comercios?.find(x => x.id === comercioId);
+    if (!t || !c || c.convencido) return;
+    if (s.comunidade < c.comunidadeMin) {
+      audioManager.play("alert");
+      hooks.toast(`Falta Comunidade! Precisa de ${c.comunidadeMin}/100 para convencer ${c.dono} (${c.nome}).`);
+      return;
+    }
+    if (s.caixaVivo < c.custoAcerto && s.saldoLimpo < c.custoAcerto) {
+      audioManager.play("alert");
+      hooks.toast(`Saldo insuficiente (${fmt(c.custoAcerto)}) para montar o ponto em ${c.nome}.`);
+      return;
+    }
+
+    const cd = Math.min(11, 7 + Math.floor(c.comunidadeMin / 28));
+    const roll = await rpgDice.roll(s, {
+      titulo: `Convencer ${c.nome}`,
+      subtitulo: `Teste de Carisma Comunitário para ${c.dono} aceitar o bloquinho da ${s.perfil.nomeBanca} no balcão.`,
+      skill: "carisma",
+      cd,
+      targetName: `${c.dono} (${c.nome})`,
+      targetAvatar: getUniqueAvatar("Seu Antônio (Sócio)")
+    });
+
+    if (!roll.ok) {
+      hooks.toast(`🎲 ${c.dono} ficou na dúvida nos dados (${roll.total} vs CD ${cd}). Tente de novo ou suba Carisma!`);
+      hooks.addFeed("log", "Negociação de Comércio", `${c.dono} (${c.nome}) não fechou ainda (dados ${roll.total} vs CD ${cd}).`);
+      engine.saveGame();
+      hooks.renderTudo();
+      return;
+    }
+
+    const res = convencerComercio(s, territorioId, comercioId, engine.registrarMovimentoCaixa);
     if (res.ok && res.territorio && res.comercio) {
+      if (roll.critico) {
+        const reembolso = Math.round(c.custoAcerto * 0.25);
+        s.caixaVivo = Number((s.caixaVivo + reembolso).toFixed(2));
+        s.credibilidade = Math.min(100, Number((s.credibilidade + 3).toFixed(1)));
+        hooks.toast(`💥 CRÍTICO! ${c.dono} deu 25% de desconto (+${fmt(reembolso)}) e fechou na hora!`);
+      } else {
+        hooks.toast(res.msg);
+      }
       hooks.addFeed("log", "Novo Comércio Parceiro", res.msg);
       engine.gerarDemandaTurno(true);
       engine.saveGame();
@@ -87,50 +127,152 @@ export function createSistemasUi(hooks: UiHooks) {
     }
   }
 
-  function investigarAutoridadeUI(autId: string): void {
-    const res = investigarAutoridade(engine.state, autId, engine.registrarMovimentoCaixa);
+  async function investigarAutoridadeUI(autId: string): Promise<void> {
+    const s = engine.state;
+    const aut = s.autoridades.find(a => a.id === autId);
+    if (!aut || aut.descoberto) {
+      hooks.toast("Autoridade já investigada.");
+      return;
+    }
+    if (s.caixaVivo < 400) {
+      audioManager.play("alert");
+      hooks.toast("Caixa vivo insuficiente (R$ 400).");
+      return;
+    }
+
+    const roll = await rpgDice.roll(s, {
+      titulo: `Levantar Dossiê: ${aut.nome}`,
+      subtitulo: `Teste de Malandragem & Rua para Juca Malote descobrir o ponto fraco em ${aut.eixoNome}.`,
+      skill: "malandragem",
+      cd: 7,
+      targetName: aut.nome,
+      targetAvatar: getUniqueAvatar(aut.id)
+    });
+
+    if (!roll.ok) {
+      s.caixaVivo = Number(Math.max(0, s.caixaVivo - 150).toFixed(2));
+      engine.registrarMovimentoCaixa("politica", `Informante falhou no dossiê de ${aut.nome}`, -150, 0);
+      hooks.toast(`🎲 O informante se atrapalhou (${roll.total} vs CD 7). R$ 150 gastos em pista fria.`);
+      engine.saveGame();
+      hooks.renderTudo();
+      return;
+    }
+
+    const res = investigarAutoridade(s, autId, engine.registrarMovimentoCaixa);
     audioManager.play(res.ok ? "radio" : "alert");
     hooks.toast(res.msg);
     if (res.ok) {
       hooks.addFeed("log", "Inteligência de Rua", res.msg);
       engine.saveGame();
       hooks.renderTudo();
-      const aut = engine.state.autoridades.find(a => a.id === autId);
-      if (aut) cutscenePlayer.playScript(buildDossieAutoridadeCutscene(aut));
+      cutscenePlayer.playScript(buildDossieAutoridadeCutscene(aut));
     }
   }
 
-  function negociarAutoridadeUI(autId: string, presenteId: string): void {
-    const aut = engine.state.autoridades.find(a => a.id === autId);
+  async function negociarAutoridadeUI(autId: string, presenteId: string): Promise<void> {
+    const s = engine.state;
+    const aut = s.autoridades.find(a => a.id === autId);
     const pres = PRESENTES_AUTORIDADE.find(p => p.id === presenteId);
-    const custoCalc = aut && pres ? calcularCustoPresente(engine.state, aut, pres).custo : 0;
-    const res = negociarAutoridade(engine.state, autId, presenteId, engine.registrarMovimentoCaixa);
+    if (!aut || !pres) return;
+    const custoCalc = calcularCustoPresente(s, aut, pres).custo;
+
+    // Pré-validação de saldo antes de rolar os dados
+    const temSaldo =
+      pres.moeda === "vivo"
+        ? s.caixaVivo >= custoCalc
+        : pres.moeda === "limpo"
+          ? s.saldoLimpo >= custoCalc
+          : s.saldoLimpo >= custoCalc || s.caixaVivo >= custoCalc;
+    if (!temSaldo) {
+      audioManager.play("alert");
+      hooks.toast(`Saldo insuficiente para ofertar ${pres.nome} (${fmt(custoCalc)}).`);
+      return;
+    }
+
+    const acertouDesejoPre = aut.desejoOculto === pres.id;
+    const cd = Math.min(12, 7 + Math.floor(aut.integridade / 25));
+    const roll = await rpgDice.roll(s, {
+      titulo: `Ofertar ${pres.nome}`,
+      subtitulo: `Teste de Lábia & Negociação para convencer ${aut.nome} (${aut.eixoNome}).`,
+      skill: "labia",
+      cd,
+      targetName: aut.nome,
+      targetAvatar: getUniqueAvatar(aut.id),
+      extraBonus: acertouDesejoPre ? 3 : 0,
+      extraBonusLabel: acertouDesejoPre ? "Presente Certo" : undefined
+    });
+
+    if (!roll.ok) {
+      const aumentoInv = roll.falhaCritica ? 12 : 5;
+      aut.investigacao = Math.min(99, Number((aut.investigacao + aumentoInv).toFixed(1)));
+      hooks.addFeed("police", "Negociação Falhou nos Dados!", `${aut.nome} desconfiou da abordagem (${roll.total} vs CD ${cd}). Inquérito +${aumentoInv}%.`);
+      hooks.toast(`🎲 ${aut.nome} travou a conversa nos dados (${roll.total} vs CD ${cd})! Inquérito +${aumentoInv}%.`);
+      engine.saveGame();
+      hooks.renderTudo();
+      if (roll.falhaCritica) {
+        cutscenePlayer.playScript(buildNegociacaoAutoridadeCutscene(aut, pres, custoCalc, { ok: false, backfire: true }));
+      }
+      return;
+    }
+
+    const res = negociarAutoridade(s, autId, presenteId, engine.registrarMovimentoCaixa);
     if (res.backfire) {
       audioManager.play("siren");
       hooks.addFeed("police", "Suborno Recusado!", res.msg);
     } else if (res.ok) {
+      if (roll.critico) {
+        aut.neutroTurnos += 4;
+        aut.investigacao = Math.max(0, Number((aut.investigacao - 12).toFixed(1)));
+      }
       audioManager.play(res.acertouDesejo ? "levelUp" : "cash");
       hooks.addFeed("cupula", "Acordo com Autoridade", res.msg);
     }
-    hooks.toast(res.msg);
+    hooks.toast(roll.critico && res.ok ? `💥 CRÍTICO! ${res.msg} (+4 turnos extras de trégua!)` : res.msg);
     engine.saveGame();
     hooks.renderTudo();
-    if (aut && pres && (res.ok || res.backfire)) {
+    if (res.ok || res.backfire) {
       cutscenePlayer.playScript(buildNegociacaoAutoridadeCutscene(aut, pres, custoCalc, res));
     }
   }
 
-  function contraAtacarRivalUI(territorioId: string, acao: "cobrir" | "campanha" | "cupula" | "expulsar"): void {
-    const res = contraAtacarRival(engine.state, territorioId, acao, engine.registrarMovimentoCaixa);
+  async function contraAtacarRivalUI(territorioId: string, acao: "cobrir" | "campanha" | "cupula" | "expulsar"): Promise<void> {
+    const s = engine.state;
+    const t = s.territorios.find(x => x.id === territorioId);
+    if (!t || !t.owned || !t.rival || t.rivalExpulso) return;
+
+    const cd = acao === "expulsar" ? 10 : acao === "cupula" ? 8 : 8;
+    const roll = await rpgDice.roll(s, {
+      titulo: acao === "expulsar" ? `Expulsar ${t.rival} de ${t.cidade}` : `Contra-ataque em ${t.cidade}`,
+      subtitulo: `Teste de Império & Intimidação na peleia contra ${t.rival}.`,
+      skill: "intimidacao",
+      cd,
+      targetName: t.rival,
+      targetAvatar: getUniqueAvatar(t.rival)
+    });
+
+    if (!roll.ok) {
+      s.calor = Math.min(100, Number((s.calor + (roll.falhaCritica ? 8 : 3)).toFixed(1)));
+      hooks.addFeed("police", "Peleia Travada nos Dados", `${t.rival} segurou tua investida em ${t.cidade} (${roll.total} vs CD ${cd}).`);
+      hooks.toast(`🎲 ${t.rival} segurou a investida nos dados (${roll.total} vs CD ${cd})! Suba Intimidação.`);
+      engine.saveGame();
+      hooks.renderTudo();
+      return;
+    }
+
+    const res = contraAtacarRival(s, territorioId, acao, engine.registrarMovimentoCaixa);
     audioManager.play(res.ok ? "cash" : "alert");
-    hooks.toast(res.msg);
     if (res.ok) {
+      if (roll.critico && acao !== "expulsar") {
+        t.dominioPct = Math.min(100, (t.dominioPct || 55) + 10);
+      }
+      hooks.toast(roll.critico ? `💥 CRÍTICO! ${res.msg}` : res.msg);
       hooks.addFeed("cupula", "Disputa Territorial", res.msg);
       engine.gerarDemandaTurno(true);
       engine.saveGame();
       hooks.renderTudo();
-      const t = engine.state.territorios.find(x => x.id === territorioId);
-      if (t) cutscenePlayer.playScript(buildContraAtaqueRivalCutscene(t, acao));
+      cutscenePlayer.playScript(buildContraAtaqueRivalCutscene(t, acao));
+    } else {
+      hooks.toast(res.msg);
     }
   }
 

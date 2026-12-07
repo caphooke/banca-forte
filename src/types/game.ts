@@ -433,7 +433,42 @@ export interface EleicoesState {
   ultimoResultado: string | null;
 }
 
+export type RpgSkillKey = "labia" | "intimidacao" | "carisma" | "malandragem" | "gestao";
+
+export interface RpgSkills {
+  labia: number;
+  intimidacao: number;
+  carisma: number;
+  malandragem: number;
+  gestao: number;
+}
+
+export interface DiceRollLogItem {
+  id: string;
+  dia: number;
+  acao: string;
+  skill: RpgSkillKey;
+  d1: number;
+  d2: number;
+  bonus: number;
+  total: number;
+  cd: number;
+  resultado: "critico" | "sucesso" | "falha" | "falha_critica";
+}
+
+export interface PlayerProfile {
+  criado: boolean;
+  nome: string;
+  nomeBanca: string;
+  avatar: string;
+  territorioInicialId: string;
+  pontosSkill: number;
+  skills: RpgSkills;
+  historicoDados: DiceRollLogItem[];
+}
+
 export interface GameState {
+  perfil: PlayerProfile;
   dia: number;
   turnoIdx: number;
   turnosJogados: number;

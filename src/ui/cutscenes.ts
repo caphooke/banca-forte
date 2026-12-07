@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { audioManager } from "../audio/audioManager";
+import { engine } from "../core/engine";
 import { CUTSCENES } from "../data/cutscenes";
 import type { CutsceneAction, CutsceneScript, GameState, PedidoComunidade } from "../types/game";
 
@@ -290,10 +291,16 @@ class CutscenePlayer {
     const portraitBox = this.overlay.querySelector("#cs-portrait-frame") as HTMLElement;
 
     stepEl.innerText = `${this.frameIdx + 1} / ${this.activeScript.frames.length}`;
-    imgEl.src = frame.avatar;
+    const isBossSpeaker = frame.speaker === "Chefe da Banca";
+    const resolvedAvatar = isBossSpeaker && engine.state.perfil?.avatar ? engine.state.perfil.avatar : frame.avatar;
+    const resolvedSpeaker = isBossSpeaker && engine.state.perfil?.nome ? engine.state.perfil.nome : frame.speaker;
+    const bancaNome = engine.state.perfil?.nomeBanca || "Banca Forte";
+    const resolvedText = frame.text.replace(/Banca Forte/g, bancaNome);
+
+    imgEl.src = resolvedAvatar;
     locEl.innerText = `📍 ${frame.location}`;
-    spkEl.innerText = frame.speaker;
-    roleEl.innerText = frame.role;
+    spkEl.innerText = resolvedSpeaker;
+    roleEl.innerText = frame.role.replace(/Banca Forte/g, bancaNome);
     nextBtn.innerText = this.frameIdx === this.activeScript.frames.length - 1 ? "Continuar Jogo ✓" : "Próximo ➔";
 
     // Hashtags dimensionadas (Regra 8: 3–5 tags)
@@ -331,7 +338,7 @@ class CutscenePlayer {
       audioManager.setTensionMode(true);
     }
     this.syncVoiceButton();
-    audioManager.narrate(frame.text, {
+    audioManager.narrate(resolvedText, {
       gender: frame.voiceGender,
       pitch: frame.voicePitch,
       rate: frame.voiceRate
@@ -356,7 +363,7 @@ class CutscenePlayer {
 
     // Efeito typewriter suave
     this.stopTyping();
-    this.fullText = frame.text;
+    this.fullText = resolvedText;
     this.isTyping = true;
     txtEl.textContent = "";
     let charPos = 0;
